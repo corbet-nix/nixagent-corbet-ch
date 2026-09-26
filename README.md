@@ -280,6 +280,66 @@ OpenAI's and never served the installer; the real one is in the project README a
 here for four days. When an entry blocks a host, check the vendor's own documented command before
 concluding the vendor ships nothing.
 
+## The brain: one knowledge store, one skill library, every client
+
+`nixagent.brain` (`homeManagerModules.brain`) connects every agent client in a home to ONE shared
+knowledge store. Above all it wires ONE skill library into every client, by reference and never
+by copy, so a skill edited in the store is the skill every client loads:
+
+```nix
+nixagent.brain = {
+  enable = true;
+  skills = "/home/alice/brain/skills";          # <name>/SKILL.md, the one library
+  claude.instructions = "@~/brain/AGENTS.md";   # ~/.claude/CLAUDE.md
+  claude.memoryDir = "/home/alice/brain/memory/$(uname -n)";
+  codex.instructions = builtins.readFile ./codex-agents.md;  # ~/.codex/AGENTS.md
+  # refresh = "5min";  # user timer re-linking the library; null disables it
+};
+```
+
+Where each client reads skills was measured with a probe skill (2026-09-26): Claude Code reads
+`~/.claude/skills` only; Codex, opencode and Grok Build read the tool-neutral `~/.agents/skills`
+from the home. Every library skill is linked into both, **one link per skill**: both folders also
+hold content the tools install themselves (Claude Code's `synced/` account skills, other tools'
+own skills), which a whole-folder link would pour into the shared library. Real directories are
+never touched, links to deleted skills are pruned, and Codex's own duplicate links into the
+library are removed. The timer carries new and deleted skills to every client within `refresh`.
+
+Containers without home-manager (an agent-orchestration pod running vendor images) use the same
+wiring through `lib.brain` (`all`, `skillsOnly`, `claude`, `agents`, `codex`), which returns plain
+POSIX sh with no store paths. `checks/brain-links.nix` runs it against a scratch home.
+
+## Paperclip: an agent company, declared
+
+`nixidyModules.paperclip` (`nixagent.paperclip`) renders a [Paperclip](https://github.com/paperclipai/paperclip)
+server for Argo CD **and** the organisation it runs: companies, agents (role, manager, adapter,
+model, instructions), and API-key tool connections. A reconciler sidecar keeps the live instance
+matching the declaration through Paperclip's API: **declared is enforced, undeclared is reported**,
+so agents may still hire and the declaration catches up by a human decision. `reconciler.mode =
+"report"` writes nothing and prints every intended change.
+
+The pod is the agents' workstation. Every agent runs on the pod's real home (no Paperclip-managed
+AI logins, which give each run a throwaway home), wired to the shared knowledge store through
+`lib.brain` — the same snippets `nixagent.brain` runs on every host. Each company's managed-skill
+directory is a read-write bind mount of the one skill library, so skills created in Paperclip land
+in the library and library edits reach the next run; the reconciler keeps each company's listing
+current. Nothing needs a hand-off: a company declared without an id is created (under its issue
+prefix, then renamed, which keeps the prefix) and gets a secrets vault, its connections and company
+secrets, while its id goes to the commit agent as an issue to record (the library is bind-mounted
+per declared id: Paperclip's runtime skill cache refuses a symlinked skill root); `agentDefaults` hold every agent to per-adapter settings,
+hired at run time or not; and problems only a person can fix (a lapsed sign-in, an agent bound to
+an AI connection, skill changes waiting to be committed) become one self-updating, self-closing
+issue each on the attention company's board. Declared projects get a repo-only workspace (Paperclip clones on demand, private GitHub repositories
+with the company's `GH_TOKEN` secret) and, by default, an isolated git worktree and branch per task;
+projects made in the UI or by agents are only reported, so starting one never needs Nix. An agent
+may declare a `fallback` adapter: while its
+provider's subscription quota is scarce (`quotaFailover.switchAt`, read from Paperclip's own quota
+windows) the reconciler moves it to the fallback and back once the quota recovers — Paperclip
+itself only waits a quota window out. Two traps it encodes: Claude agents want `adapterConfig.engine = "cli"` (the default ACP
+engine does not load the home's skills), and Paperclip refuses any `Host` but its own, so probes
+and the reconciler send it. `examples/paperclip/values.nix` shows every option;
+`checks.paperclip-renders` renders it.
+
 ## What this does not own
 
 - **Configuration of the agents themselves** — API keys, model choice, MCP servers, permission
