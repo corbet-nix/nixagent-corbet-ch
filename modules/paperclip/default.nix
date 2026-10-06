@@ -33,13 +33,30 @@ let
   cliPrefix = "${home}/.local/cli";
   dotfilesDir = "/etc/paperclip/home";
   reconcilerDir = "/etc/paperclip/reconciler";
-  healthHeaders = [{ name = "Host"; value = cfg.host; }];
+  healthHeaders = [
+    {
+      name = "Host";
+      value = cfg.host;
+    }
+  ];
   declaredIds = lib.filter (id: id != null) (lib.mapAttrsToList (_: c: c.id) cfg.companies);
 
   # ── rendered pieces ───────────────────────────────────────────────────────────────────────
-  path = lib.concatStringsSep ":" ([ "/usr/local/sbin" "/usr/local/bin" "/usr/sbin" "/usr/bin" "/sbin" "/bin" ]
+  path = lib.concatStringsSep ":" (
+    [
+      "/usr/local/sbin"
+      "/usr/local/bin"
+      "/usr/sbin"
+      "/usr/bin"
+      "/sbin"
+      "/bin"
+    ]
     ++ lib.optional (cfg.clis.grokVersion != null) "${cliPrefix}/bin"
-    ++ lib.optionals (cfg.nix.hostPath != null) [ "${home}/.nix-profile/bin" "/nix/var/nix/profiles/default/bin" ]);
+    ++ lib.optionals (cfg.nix.hostPath != null) [
+      "${home}/.nix-profile/bin"
+      "/nix/var/nix/profiles/default/bin"
+    ]
+  );
 
   seedNix = ''
     set -eu
@@ -67,9 +84,11 @@ let
 
   dotfiles = {
     "claude-settings.json" = builtins.toJSON cfg.claudeSettings;
-  } // lib.optionalAttrs (cfg.opencodeConfig != null) {
+  }
+  // lib.optionalAttrs (cfg.opencodeConfig != null) {
     "opencode.json" = builtins.toJSON cfg.opencodeConfig;
-  } // lib.optionalAttrs (cfg.gitconfig != null) {
+  }
+  // lib.optionalAttrs (cfg.gitconfig != null) {
     gitconfig = cfg.gitconfig;
   };
 
@@ -93,16 +112,19 @@ let
     done
     link ${cfg.brain.root} ${home}/agents
     link ${dotfilesDir}/claude-settings.json ${home}/.claude/settings.json
-  '' + lib.optionalString (cfg.gitconfig != null) ''
+  ''
+  + lib.optionalString (cfg.gitconfig != null) ''
     link ${dotfilesDir}/gitconfig ${home}/.gitconfig
-  '' + lib.optionalString (cfg.opencodeConfig != null) ''
+  ''
+  + lib.optionalString (cfg.opencodeConfig != null) ''
     # Copied, not linked: Paperclip copies ~/.config/opencode without dereferencing and then
     # rewrites opencode.json in the copy, which a link into the read-only ConfigMap would turn
     # into a failed write on every OpenCode run.
     mkdir -p ${home}/.config/opencode
     rm -f ${home}/.config/opencode/opencode.json
     cp ${dotfilesDir}/opencode.json ${home}/.config/opencode/opencode.json
-  '' + brain.all {
+  ''
+  + brain.all {
     inherit home;
     inherit (cfg.brain) skills;
     claudeInstructions = cfg.brain.claudeInstructions;
@@ -114,15 +136,25 @@ let
     api = "http://127.0.0.1:${toString cfg.port}/api";
     inherit (cfg) host;
     inherit (cfg.reconciler) mode;
-    skills = { library = cfg.brain.skills; root = skillsRoot; };
+    skills = {
+      library = cfg.brain.skills;
+      root = skillsRoot;
+    };
     inherit (cfg) agentDefaults quotaFailover;
     attention = cfg.reconciler.attention;
-    companies = lib.mapAttrs
-      (_: c: {
-        inherit (c) id name description issuePrefix requireBoardApprovalForNewAgents connections secrets projects;
-        agents = lib.mapAttrs (_: a: removeAttrs a [ "_module" ]) c.agents;
-      })
-      cfg.companies;
+    companies = lib.mapAttrs (_: c: {
+      inherit (c)
+        id
+        name
+        description
+        issuePrefix
+        requireBoardApprovalForNewAgents
+        connections
+        secrets
+        projects
+        ;
+      agents = lib.mapAttrs (_: a: removeAttrs a [ "_module" ]) c.agents;
+    }) cfg.companies;
   };
 
   # Every pass: re-link the library (new and deleted skills reach every client), then wait for
@@ -131,7 +163,10 @@ let
     set -u
     while true; do
       ( set -e
-        ${brain.skillsOnly { inherit home; inherit (cfg.brain) skills; }}
+        ${brain.skillsOnly {
+          inherit home;
+          inherit (cfg.brain) skills;
+        }}
       ) || echo "skill links failed" >&2
       until curl -fsS -o /dev/null -H "Host: ${cfg.host}" http://127.0.0.1:${toString cfg.port}/api/health; do sleep 10; done
       python3 ${reconcilerDir}/reconcile.py || echo "reconcile pass reported failures" >&2
@@ -139,15 +174,41 @@ let
     done
   '';
 
-  volumeMounts = lib.listToAttrs
-    (map (id: lib.nameValuePair "skills-${id}" { name = "brain-skills"; mountPath = "${skillsRoot}/${id}"; }) declaredIds) // {
-    home = { name = "home"; mountPath = home; };
-    brain = { name = "brain"; mountPath = cfg.brain.root; };
-    dotfiles = { name = "dotfiles"; mountPath = dotfilesDir; readOnly = true; };
-    tmp = { name = "tmp"; mountPath = "/tmp"; };
-  } // lib.optionalAttrs (cfg.nix.hostPath != null) {
-    nix = { name = "nix"; mountPath = "/nix"; };
-  };
+  volumeMounts =
+    lib.listToAttrs (
+      map (
+        id:
+        lib.nameValuePair "skills-${id}" {
+          name = "brain-skills";
+          mountPath = "${skillsRoot}/${id}";
+        }
+      ) declaredIds
+    )
+    // {
+      home = {
+        name = "home";
+        mountPath = home;
+      };
+      brain = {
+        name = "brain";
+        mountPath = cfg.brain.root;
+      };
+      dotfiles = {
+        name = "dotfiles";
+        mountPath = dotfilesDir;
+        readOnly = true;
+      };
+      tmp = {
+        name = "tmp";
+        mountPath = "/tmp";
+      };
+    }
+    // lib.optionalAttrs (cfg.nix.hostPath != null) {
+      nix = {
+        name = "nix";
+        mountPath = "/nix";
+      };
+    };
 in
 {
   imports = [ ./options.nix ];
@@ -159,8 +220,16 @@ in
         configMaps."${cfg.appName}-dotfiles".data = dotfiles;
         configMaps."${cfg.appName}-reconciler".data = {
           "desired.json" = builtins.toJSON desired;
-        } // lib.genAttrs [ "reconcile.py" "api.py" "org.py" "failover.py" "credentials.py" "attention.py" "projects.py" ]
-          (file: builtins.readFile (./. + "/${file}"));
+        }
+        // lib.genAttrs [
+          "reconcile.py"
+          "api.py"
+          "org.py"
+          "failover.py"
+          "credentials.py"
+          "attention.py"
+          "projects.py"
+        ] (file: builtins.readFile (./. + "/${file}"));
 
         deployments.${cfg.appName}.spec = {
           replicas = 1;
@@ -171,8 +240,9 @@ in
             metadata.labels.app = cfg.appName;
             # link-home installs the dotfiles only at start, so a change must restart the pod.
             # The organisation is not in this hash: the reconciler rereads it every pass.
-            metadata.annotations."checksum/dotfiles" =
-              builtins.hashString "sha256" (builtins.toJSON dotfiles + linkHome);
+            metadata.annotations."checksum/dotfiles" = builtins.hashString "sha256" (
+              builtins.toJSON dotfiles + linkHome
+            );
             spec = {
               inherit (cfg) hostname nodeSelector;
               automountServiceAccountToken = false;
@@ -183,99 +253,226 @@ in
                 runAsNonRoot = true;
                 seccompProfile.type = "RuntimeDefault";
               };
-              initContainers = lib.optionalAttrs (cfg.nix.hostPath != null)
-                {
+              initContainers =
+                lib.optionalAttrs (cfg.nix.hostPath != null) {
                   seed-nix = {
                     name = "seed-nix";
                     image = cfg.nix.image;
-                    command = [ "sh" "-c" seedNix ];
+                    command = [
+                      "sh"
+                      "-c"
+                      seedNix
+                    ];
                     securityContext = containerSecurity;
-                    volumeMounts.nix = { name = "nix"; mountPath = "/mnt/nix"; };
-                    resources = { requests = { cpu = "50m"; memory = "64Mi"; }; limits.memory = "256Mi"; };
+                    volumeMounts.nix = {
+                      name = "nix";
+                      mountPath = "/mnt/nix";
+                    };
+                    resources = {
+                      requests = {
+                        cpu = "50m";
+                        memory = "64Mi";
+                      };
+                      limits.memory = "256Mi";
+                    };
                   };
-                } // lib.optionalAttrs (grok != null) {
-                install-clis = {
-                  name = "install-clis";
-                  inherit (cfg) image;
-                  command = [ "sh" "-c" installClis ];
-                  env.HOME.value = home;
-                  securityContext = containerSecurity;
-                  volumeMounts = { inherit (volumeMounts) home tmp; };
-                  resources = { requests = { cpu = "50m"; memory = "128Mi"; }; limits.memory = "1Gi"; };
+                }
+                // lib.optionalAttrs (grok != null) {
+                  install-clis = {
+                    name = "install-clis";
+                    inherit (cfg) image;
+                    command = [
+                      "sh"
+                      "-c"
+                      installClis
+                    ];
+                    env.HOME.value = home;
+                    securityContext = containerSecurity;
+                    volumeMounts = { inherit (volumeMounts) home tmp; };
+                    resources = {
+                      requests = {
+                        cpu = "50m";
+                        memory = "128Mi";
+                      };
+                      limits.memory = "1Gi";
+                    };
+                  };
+                }
+                // {
+                  link-home = {
+                    name = "link-home";
+                    inherit (cfg) image;
+                    command = [
+                      "sh"
+                      "-c"
+                      linkHome
+                    ];
+                    securityContext = containerSecurity;
+                    volumeMounts = { inherit (volumeMounts) home brain dotfiles; };
+                    resources = {
+                      requests = {
+                        cpu = "10m";
+                        memory = "16Mi";
+                      };
+                      limits.memory = "64Mi";
+                    };
+                  };
                 };
-              } // {
-                link-home = {
-                  name = "link-home";
-                  inherit (cfg) image;
-                  command = [ "sh" "-c" linkHome ];
-                  securityContext = containerSecurity;
-                  volumeMounts = { inherit (volumeMounts) home brain dotfiles; };
-                  resources = { requests = { cpu = "10m"; memory = "16Mi"; }; limits.memory = "64Mi"; };
-                };
-              };
               containers = {
                 ${cfg.appName} = {
                   name = cfg.appName;
                   inherit (cfg) image resources;
                   envFrom = map (name: { secretRef.name = name; }) cfg.secretEnvFrom;
-                  env = lib.mapAttrs (_: value: { inherit value; }) ({
-                    PAPERCLIP_PUBLIC_URL = "https://${cfg.host}";
-                    PAPERCLIP_ALLOWED_HOSTNAMES = cfg.host;
-                    PAPERCLIP_DEPLOYMENT_MODE = "authenticated";
-                    PAPERCLIP_DEPLOYMENT_EXPOSURE = "private";
-                    PAPERCLIP_AUTH_DISABLE_SIGN_UP = lib.boolToString (!cfg.allowSignUp);
-                    PAPERCLIP_MIGRATION_AUTO_APPLY = "true";
-                    PAPERCLIP_TELEMETRY_DISABLED = "1";
-                    DO_NOT_TRACK = "1";
-                    DISABLE_AUTOUPDATER = "1";
-                    PATH = path;
-                  } // lib.optionalAttrs (cfg.nix.hostPath != null) {
-                    NIX_CONFIG = cfg.nix.config;
-                    NIX_SSL_CERT_FILE = "/etc/ssl/certs/ca-certificates.crt";
-                  } // cfg.env);
-                  ports.http = { name = "http"; containerPort = cfg.port; };
-                  startupProbe = { httpGet = { path = "/api/health"; port = "http"; httpHeaders = healthHeaders; }; periodSeconds = 5; failureThreshold = 120; };
-                  readinessProbe = { httpGet = { path = "/api/health"; port = "http"; httpHeaders = healthHeaders; }; periodSeconds = 10; };
-                  livenessProbe = { httpGet = { path = "/api/health"; port = "http"; httpHeaders = healthHeaders; }; periodSeconds = 30; timeoutSeconds = 5; failureThreshold = 5; };
+                  env = lib.mapAttrs (_: value: { inherit value; }) (
+                    {
+                      PAPERCLIP_PUBLIC_URL = "https://${cfg.host}";
+                      PAPERCLIP_ALLOWED_HOSTNAMES = cfg.host;
+                      PAPERCLIP_DEPLOYMENT_MODE = "authenticated";
+                      PAPERCLIP_DEPLOYMENT_EXPOSURE = "private";
+                      PAPERCLIP_AUTH_DISABLE_SIGN_UP = lib.boolToString (!cfg.allowSignUp);
+                      PAPERCLIP_MIGRATION_AUTO_APPLY = "true";
+                      PAPERCLIP_TELEMETRY_DISABLED = "1";
+                      DO_NOT_TRACK = "1";
+                      DISABLE_AUTOUPDATER = "1";
+                      PATH = path;
+                    }
+                    // lib.optionalAttrs (cfg.nix.hostPath != null) {
+                      NIX_CONFIG = cfg.nix.config;
+                      NIX_SSL_CERT_FILE = "/etc/ssl/certs/ca-certificates.crt";
+                    }
+                    // cfg.env
+                  );
+                  ports.http = {
+                    name = "http";
+                    containerPort = cfg.port;
+                  };
+                  startupProbe = {
+                    httpGet = {
+                      path = "/api/health";
+                      port = "http";
+                      httpHeaders = healthHeaders;
+                    };
+                    periodSeconds = 5;
+                    failureThreshold = 120;
+                  };
+                  readinessProbe = {
+                    httpGet = {
+                      path = "/api/health";
+                      port = "http";
+                      httpHeaders = healthHeaders;
+                    };
+                    periodSeconds = 10;
+                  };
+                  livenessProbe = {
+                    httpGet = {
+                      path = "/api/health";
+                      port = "http";
+                      httpHeaders = healthHeaders;
+                    };
+                    periodSeconds = 30;
+                    timeoutSeconds = 5;
+                    failureThreshold = 5;
+                  };
                   securityContext = containerSecurity;
                   inherit volumeMounts;
                 };
-              } // lib.optionalAttrs cfg.reconciler.enable {
+              }
+              // lib.optionalAttrs cfg.reconciler.enable {
                 # Its own container so the board key never reaches the agents' environment.
                 reconciler = {
                   name = "reconciler";
                   inherit (cfg) image;
-                  command = [ "sh" "-c" reconcileLoop ];
+                  command = [
+                    "sh"
+                    "-c"
+                    reconcileLoop
+                  ];
                   env = {
                     PAPERCLIP_BOARD_TOKEN.valueFrom.secretKeyRef = { inherit (cfg.reconciler.boardSecret) name key; };
                     NIXAGENT_PAPERCLIP_DESIRED.value = "${reconcilerDir}/desired.json";
-                  } // lib.mapAttrs (_: s: { valueFrom.secretKeyRef = { inherit (s) name key; }; }) cfg.reconciler.secretEnv;
+                  }
+                  // lib.mapAttrs (_: s: {
+                    valueFrom.secretKeyRef = { inherit (s) name key; };
+                  }) cfg.reconciler.secretEnv;
                   securityContext = containerSecurity;
-                  volumeMounts = { inherit (volumeMounts) home brain tmp; } // {
-                    reconciler = { name = "reconciler"; mountPath = reconcilerDir; readOnly = true; };
+                  volumeMounts = {
+                    inherit (volumeMounts) home brain tmp;
+                  }
+                  // {
+                    reconciler = {
+                      name = "reconciler";
+                      mountPath = reconcilerDir;
+                      readOnly = true;
+                    };
                   };
-                  resources = { requests = { cpu = "5m"; memory = "32Mi"; }; limits.memory = "128Mi"; };
+                  resources = {
+                    requests = {
+                      cpu = "5m";
+                      memory = "32Mi";
+                    };
+                    limits.memory = "128Mi";
+                  };
                 };
               };
               volumes = {
-                home = { name = "home"; hostPath = { path = cfg.home.hostPath; type = "Directory"; }; };
-                brain = { name = "brain"; hostPath = { path = cfg.brain.hostPath; type = "Directory"; }; };
-                brain-skills = { name = "brain-skills"; hostPath = { path = cfg.brain.skillsHostPath; type = "Directory"; }; };
-                dotfiles = { name = "dotfiles"; configMap.name = "${cfg.appName}-dotfiles"; };
-                reconciler = { name = "reconciler"; configMap.name = "${cfg.appName}-reconciler"; };
-                tmp = { name = "tmp"; emptyDir.sizeLimit = "8Gi"; };
-              } // lib.optionalAttrs (cfg.nix.hostPath != null) {
-                nix = { name = "nix"; hostPath = { path = cfg.nix.hostPath; type = "Directory"; }; };
+                home = {
+                  name = "home";
+                  hostPath = {
+                    path = cfg.home.hostPath;
+                    type = "Directory";
+                  };
+                };
+                brain = {
+                  name = "brain";
+                  hostPath = {
+                    path = cfg.brain.hostPath;
+                    type = "Directory";
+                  };
+                };
+                brain-skills = {
+                  name = "brain-skills";
+                  hostPath = {
+                    path = cfg.brain.skillsHostPath;
+                    type = "Directory";
+                  };
+                };
+                dotfiles = {
+                  name = "dotfiles";
+                  configMap.name = "${cfg.appName}-dotfiles";
+                };
+                reconciler = {
+                  name = "reconciler";
+                  configMap.name = "${cfg.appName}-reconciler";
+                };
+                tmp = {
+                  name = "tmp";
+                  emptyDir.sizeLimit = "8Gi";
+                };
+              }
+              // lib.optionalAttrs (cfg.nix.hostPath != null) {
+                nix = {
+                  name = "nix";
+                  hostPath = {
+                    path = cfg.nix.hostPath;
+                    type = "Directory";
+                  };
+                };
               };
-            } // lib.optionalAttrs (cfg.priorityClassName != null) { inherit (cfg) priorityClassName; };
+            }
+            // lib.optionalAttrs (cfg.priorityClassName != null) { inherit (cfg) priorityClassName; };
           };
         };
 
         services.${cfg.appName}.spec = {
           type = "ClusterIP";
           selector.app = cfg.appName;
-          ports.http = { name = "http"; inherit (cfg) port; targetPort = "http"; };
-        } // lib.optionalAttrs (cfg.clusterIP != null) { inherit (cfg) clusterIP; };
+          ports.http = {
+            name = "http";
+            inherit (cfg) port;
+            targetPort = "http";
+          };
+        }
+        // lib.optionalAttrs (cfg.clusterIP != null) { inherit (cfg) clusterIP; };
       };
     };
   };

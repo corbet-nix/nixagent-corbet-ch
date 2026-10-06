@@ -34,11 +34,13 @@ let
   cfg = config.nixagent;
   cat = import ../lib/agents.nix { };
 
-  mkGroup = what: table: lib.mkOption {
-    type = lib.types.listOf (lib.types.enum (lib.attrNames table));
-    default = [ ];
-    description = "Which ${what}. Available: ${lib.concatStringsSep ", " (lib.attrNames table)}.";
-  };
+  mkGroup =
+    what: table:
+    lib.mkOption {
+      type = lib.types.listOf (lib.types.enum (lib.attrNames table));
+      default = [ ];
+      description = "Which ${what}. Available: ${lib.concatStringsSep ", " (lib.attrNames table)}.";
+    };
 
   # Groups are hand-listed here rather than generated from `lib.attrNames cat`, matching nixsh's
   # own modules/tools.nix. The fragility that invites -- a group added to the catalogue and never
@@ -74,7 +76,10 @@ in
     desktop = mkGroup "desktop AI clients -- graphical applications driving a remote frontier model, with the same delivery boundary as \`cli\` and a separate group so \`cli\` keeps meaning terminal clients (see ../lib/agents.nix's own header)" cat.desktop;
 
     distro = lib.mkOption {
-      type = lib.types.enum [ "arch" "cachyos" ];
+      type = lib.types.enum [
+        "arch"
+        "cachyos"
+      ];
       default = "arch";
       description = ''
         Which Arch-family distribution this host runs. Read for ONE purpose: deciding whether a
@@ -174,11 +179,11 @@ in
     nixagent.selected = selected;
     nixagent.archPackages = lib.unique (map packageName (lib.filter (t: !(fromAur t)) selected));
     nixagent.aurPackages = lib.unique (map packageName (lib.filter fromAur selected));
-    nixagent.runtimeArchPackages = lib.unique
-      (lib.concatMap (t: (t.runtime or { archPackages = [ ]; }).archPackages) selected);
+    nixagent.runtimeArchPackages = lib.unique (
+      lib.concatMap (t: (t.runtime or { archPackages = [ ]; }).archPackages) selected
+    );
     # Derived from `selected`, not from `cfg.cli` -- so a future group needs no edit here beyond
     # the one line in `selected` above.
-    nixagent.binaries =
-      lib.listToAttrs (map (t: lib.nameValuePair t.name t.binary) selected);
+    nixagent.binaries = lib.listToAttrs (map (t: lib.nameValuePair t.name t.binary) selected);
   };
 }

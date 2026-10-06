@@ -17,7 +17,10 @@
 # `lib.hm.dag.entryAfter`. `lib.hm` exists only inside a real home-manager evaluation; a module
 # that reached for it could not be evaluated here at all, and this whole plane would ship with no
 # eval-time cover. The record `{ data; before; after; }` is exactly what that helper returns.
-{ pkgs, lib ? pkgs.lib }:
+{
+  pkgs,
+  lib ? pkgs.lib,
+}:
 let
   cat = import ../lib/agents.nix { };
 
@@ -26,28 +29,70 @@ let
   # assertions below, and an option that does not exist cannot be asserted to be empty.
   homeSurfaceStub = { lib, ... }: {
     options.home = {
-      homeDirectory = lib.mkOption { type = lib.types.str; default = "/home/tester"; };
-      activation = lib.mkOption { type = lib.types.attrsOf lib.types.attrs; default = { }; };
-      sessionPath = lib.mkOption { type = lib.types.listOf lib.types.str; default = [ ]; };
-      packages = lib.mkOption { type = lib.types.listOf lib.types.anything; default = [ ]; };
-      file = lib.mkOption { type = lib.types.attrsOf lib.types.attrs; default = { }; };
+      homeDirectory = lib.mkOption {
+        type = lib.types.str;
+        default = "/home/tester";
+      };
+      activation = lib.mkOption {
+        type = lib.types.attrsOf lib.types.attrs;
+        default = { };
+      };
+      sessionPath = lib.mkOption {
+        type = lib.types.listOf lib.types.str;
+        default = [ ];
+      };
+      packages = lib.mkOption {
+        type = lib.types.listOf lib.types.anything;
+        default = [ ];
+      };
+      file = lib.mkOption {
+        type = lib.types.attrsOf lib.types.attrs;
+        default = { };
+      };
     };
   };
 
-  evalWith = selection: (lib.evalModules {
-    specialArgs = { inherit pkgs; };
-    modules = [ homeSurfaceStub ../modules/home.nix { nixagent.home = selection; } ];
-  }).config;
+  evalWith =
+    selection:
+    (lib.evalModules {
+      specialArgs = { inherit pkgs; };
+      modules = [
+        homeSurfaceStub
+        ../modules/home.nix
+        { nixagent.home = selection; }
+      ];
+    }).config;
 
   empty = evalWith { };
   claudeOnly = evalWith { upstream = [ "claude-code" ]; };
-  allThree = evalWith { upstream = [ "claude-code" "omp" "opencode" ]; };
-  warned = evalWith { upstream = [ "claude-code" ]; onInstallFailure = "warn"; };
-  noPath = evalWith { upstream = [ "claude-code" ]; addToPath = false; };
-  tuned = evalWith { upstream = [ "omp" ]; connectTimeoutSeconds = 3; maxTimeSeconds = 42; };
+  allThree = evalWith {
+    upstream = [
+      "claude-code"
+      "omp"
+      "opencode"
+    ];
+  };
+  warned = evalWith {
+    upstream = [ "claude-code" ];
+    onInstallFailure = "warn";
+  };
+  noPath = evalWith {
+    upstream = [ "claude-code" ];
+    addToPath = false;
+  };
+  tuned = evalWith {
+    upstream = [ "omp" ];
+    connectTimeoutSeconds = 3;
+    maxTimeSeconds = 42;
+  };
   codexOnly = evalWith { upstream = [ "openai-codex" ]; };
   deepseekOnly = evalWith { upstream = [ "deepseek-harness" ]; };
-  newHarnesses = evalWith { upstream = [ "grok-build" "qwen-code" ]; };
+  newHarnesses = evalWith {
+    upstream = [
+      "grok-build"
+      "qwen-code"
+    ];
+  };
   museOnly = evalWith { upstream = [ "muse-code" ]; };
 
   script = c: c.home.activation.nixagentUpstream.data;
@@ -58,15 +103,17 @@ let
   # The generated call lines, isolated from the inlined script body they follow. Matching on
   # `nixagent_install_upstream --name` rather than the bare function name is what separates a CALL
   # from the definition and from the usage comment above it.
-  callLines = c: lib.filter (l: contains "nixagent_install_upstream --name" l)
-    (lib.splitString "\n" (script c));
+  callLines =
+    c: lib.filter (l: contains "nixagent_install_upstream --name" l) (lib.splitString "\n" (script c));
 
-  npxCallLines = c: lib.filter (l: contains "nixagent_install_npx --name" l)
-    (lib.splitString "\n" (script c));
+  npxCallLines =
+    c: lib.filter (l: contains "nixagent_install_npx --name" l) (lib.splitString "\n" (script c));
 
-  installableNames = lib.attrNames
-    (lib.filterAttrs (_: t: t.upstream != null)
-      (lib.foldl' (acc: g: acc // cat.${g}) { } (lib.attrNames cat)));
+  installableNames = lib.attrNames (
+    lib.filterAttrs (_: t: t.upstream != null) (
+      lib.foldl' (acc: g: acc // cat.${g}) { } (lib.attrNames cat)
+    )
+  );
 
   results = {
     # ── The floor ─────────────────────────────────────────────────────────────────────────────
@@ -89,11 +136,13 @@ let
       allThree.home.packages == [ ] && allThree.home.file == { };
 
     "codex installs only its bubblewrap runtime from nixpkgs, never the codex client itself" =
-      codexOnly.home.packages == [ pkgs.bubblewrap ]
-      && codexOnly.home.file == { };
+      codexOnly.home.packages == [ pkgs.bubblewrap ] && codexOnly.home.file == { };
 
     "DeepSeek installs only Node and pnpm runtime ground from nixpkgs, never the harness payload itself" =
-      deepseekOnly.home.packages == [ pkgs.nodejs pkgs.pnpm ]
+      deepseekOnly.home.packages == [
+        pkgs.nodejs
+        pkgs.pnpm
+      ]
       && deepseekOnly.home.file == { };
 
     "no version, hash or store path is baked into the rendered script -- the vendor's installer decides the version, every time" =
@@ -115,10 +164,12 @@ let
       && lib.length (callLines claudeOnly) == 1;
 
     "EVERY call honours home-manager's dry-run hook -- `home-manager build` must PRINT the install, never perform it" =
-      lib.all (l: lib.hasPrefix "\${DRY_RUN_CMD:-} nixagent_install_upstream --name" l)
-        (callLines allThree)
-      && lib.all (l: lib.hasPrefix "\${DRY_RUN_CMD:-} nixagent_install_npx --name" l)
-        (npxCallLines deepseekOnly);
+      lib.all (l: lib.hasPrefix "\${DRY_RUN_CMD:-} nixagent_install_upstream --name" l) (
+        callLines allThree
+      )
+      && lib.all (l: lib.hasPrefix "\${DRY_RUN_CMD:-} nixagent_install_npx --name" l) (
+        npxCallLines deepseekOnly
+      );
 
     "DeepSeek renders the official unversioned npm package through the distinct npx delivery path" =
       lib.length (npxCallLines deepseekOnly) == 1
@@ -164,8 +215,10 @@ let
       && contains "-- '--method' 'standalone' '--no-modify-path'" (script newHarnesses);
 
     "claude-code passes no installer flags -- its installer defaults to the latest release, which is what an unpinned delivery mode wants" =
-      let calls = lib.filter (l: contains "--name 'claude-code'" l) (callLines allThree);
-      in lib.length calls == 1 && !(contains " -- " (lib.head calls));
+      let
+        calls = lib.filter (l: contains "--name 'claude-code'" l) (callLines allThree);
+      in
+      lib.length calls == 1 && !(contains " -- " (lib.head calls));
 
     # ── The loader flag is emitted per entry, and codex is the case that proves it ────────────
     # Three of the four need /lib64/ld-linux-x86-64.so.2; codex is a static-PIE musl build and
@@ -178,7 +231,9 @@ let
       && !(contains "--needs-dynamic-loader" (lib.head (callLines codexOnly)));
 
     "qwen's bundled Node needs the dynamic loader while grok's static PIE does not" =
-      let calls = callLines newHarnesses; in
+      let
+        calls = callLines newHarnesses;
+      in
       !(contains "--needs-dynamic-loader" (lib.head calls))
       && contains "--needs-dynamic-loader" (lib.elemAt calls 1);
 
@@ -218,8 +273,9 @@ let
       && !(contains " -- " (lib.head (callLines museOnly)))
       && !(contains "--needs-dynamic-loader" (lib.head (callLines museOnly)));
 
-    "muse renders its no-modify-path env var as a single quoted word, like codex's own" =
-      lib.all (l: contains "--env 'MUSE_NO_MODIFY_PATH=1'" l) (callLines museOnly);
+    "muse renders its no-modify-path env var as a single quoted word, like codex's own" = lib.all (
+      l: contains "--env 'MUSE_NO_MODIFY_PATH=1'" l
+    ) (callLines museOnly);
 
     # ── Failure mode and timeouts reach the script ────────────────────────────────────────────
     "the default failure mode is abort -- a switch that goes green without the command is the failure this plane exists to refuse" =
@@ -241,7 +297,10 @@ let
     # ~/.opencode/bin. Both facts are read out of the catalogue rather than assumed, and the
     # shared one must appear once.
     "sessionPath carries each vendor's OWN prefix, deduplicated -- ~/.local/bin appears once even with two tools in it" =
-      allThree.home.sessionPath == [ "/home/tester/.local/bin" "/home/tester/.opencode/bin" ];
+      allThree.home.sessionPath == [
+        "/home/tester/.local/bin"
+        "/home/tester/.opencode/bin"
+      ];
 
     "addToPath = false contributes no sessionPath but still installs -- for a home that manages PATH elsewhere" =
       noPath.home.sessionPath == [ ]
@@ -267,19 +326,25 @@ let
         grok-build = "/home/tester/.grok/bin/grok";
         qwen-code = "/home/tester/.local/bin/qwen";
       }
-      && newHarnesses.nixagent.home.binaries == {
-        grok-build = "grok";
-        qwen-code = "qwen";
-      }
-      && newHarnesses.home.sessionPath == [ "/home/tester/.grok/bin" "/home/tester/.local/bin" ];
+      &&
+        newHarnesses.nixagent.home.binaries == {
+          grok-build = "grok";
+          qwen-code = "qwen";
+        }
+      &&
+        newHarnesses.home.sessionPath == [
+          "/home/tester/.grok/bin"
+          "/home/tester/.local/bin"
+        ];
 
     "DeepSeek publishes the dsh dispatcher path and keeps its runtime on the home profile" =
       deepseekOnly.nixagent.home.paths == {
         deepseek-harness = "/home/tester/.local/bin/dsh";
       }
-      && deepseekOnly.nixagent.home.binaries == {
-        deepseek-harness = "dsh";
-      }
+      &&
+        deepseekOnly.nixagent.home.binaries == {
+          deepseek-harness = "dsh";
+        }
       && deepseekOnly.home.sessionPath == [ "/home/tester/.local/bin" ];
 
     # ── The type is the documentation ─────────────────────────────────────────────────────────
@@ -287,10 +352,14 @@ let
     # Selecting one must be an EVAL error, not an activation that fetches nothing: `deepSeq`
     # forces through the lazy listOf-enum merge that rejects it, which `tryEval` alone would not.
     "the selection is typed to entries that HAVE an installer -- naming gemini-cli is refused at eval time, not discovered on a host" =
-      (builtins.tryEval (builtins.deepSeq (evalWith { upstream = [ "gemini-cli" ]; }).nixagent.home.upstream true)).success == false;
+      (builtins.tryEval (
+        builtins.deepSeq (evalWith { upstream = [ "gemini-cli" ]; }).nixagent.home.upstream true
+      )).success == false;
 
     "a desktop entry with no vendor installer script is refused -- distro packages are not unpacked into the home plane" =
-      (builtins.tryEval (builtins.deepSeq (evalWith { upstream = [ "claude-desktop" ]; }).nixagent.home.upstream true)).success == false;
+      (builtins.tryEval (
+        builtins.deepSeq (evalWith { upstream = [ "claude-desktop" ]; }).nixagent.home.upstream true
+      )).success == false;
 
     # openai-codex is deliberately NOT in the refused pair any more -- it moved into the selectable
     # set on 2026-08-11 when its real installer URL was found. Asserted as selectable in the
@@ -302,13 +371,22 @@ let
       && codexOnly.nixagent.home.binaries == { openai-codex = "codex"; };
 
     "the selectable set is DERIVED from the catalogue, not hand-listed here or in the module" =
-      sortedList installableNames == [ "claude-code" "deepseek-harness" "grok-build" "muse-code" "omp" "openai-codex" "opencode" "qwen-code" ];
+      sortedList installableNames == [
+        "claude-code"
+        "deepseek-harness"
+        "grok-build"
+        "muse-code"
+        "omp"
+        "openai-codex"
+        "opencode"
+        "qwen-code"
+      ];
   };
 
   failed = lib.attrNames (lib.filterAttrs (_: passed: !passed) results);
 in
-if failed == [ ]
-then pkgs.emptyFile
+if failed == [ ] then
+  pkgs.emptyFile
 else
   throw ''
     nixagent: home-eval check failed. Failing assertions:

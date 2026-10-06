@@ -30,7 +30,9 @@ in
     };
 
     settings = lib.mkOption {
-      type = (lib.types.attrsOf lib.types.anything) // { description = "cfetch config attrset"; };
+      type = (lib.types.attrsOf lib.types.anything) // {
+        description = "cfetch config attrset";
+      };
       default = { };
       description = ''
         Rendered verbatim to ~/.config/cfetch/config.json — cfetch's documented schema
@@ -70,7 +72,8 @@ in
         ExecStart = "${cfg.binary} daemon run";
         Restart = "on-failure";
         RestartSec = 5;
-      } // lib.optionalAttrs cfg.registerAgents {
+      }
+      // lib.optionalAttrs cfg.registerAgents {
         # Package/store-path changes can happen independently of a home
         # activation. Repair embedded absolute hook/MCP paths whenever the
         # daemon starts; `-` keeps registration drift from taking memory

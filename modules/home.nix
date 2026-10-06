@@ -36,7 +36,12 @@
 # reports it at activation, where both are finally visible.
 #
 # ONE NAMESPACE. Everything here lives under `nixagent.home`, like every repo in this family.
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 let
   cfg = config.nixagent.home;
   cat = import ../lib/agents.nix { };
@@ -59,9 +64,11 @@ let
   # Distro-owned runtime ground for the selected vendor binaries. This is deliberately separate
   # from `extraPath`, whose packages exist only while an installer is running. `bubblewrap` must
   # remain on the interactive PATH because Codex discovers `bwrap` when the client starts.
-  runtimePackages = lib.unique (lib.concatMap
-    (t: map (n: pkgs.${n}) (t.runtime or { nixpkgsPackages = [ ]; }).nixpkgsPackages)
-    selected);
+  runtimePackages = lib.unique (
+    lib.concatMap (
+      t: map (n: pkgs.${n}) (t.runtime or { nixpkgsPackages = [ ]; }).nixpkgsPackages
+    ) selected
+  );
 
   homeDir = config.home.homeDirectory;
   prefixOf = t: "${homeDir}/${builtins.dirOf t.upstream.installs}";
@@ -86,73 +93,86 @@ let
   # Every value is quoted. None of them contains a space today; a URL or a future installer flag
   # that did would otherwise turn into two arguments and produce a failure that reads like a broken
   # installer rather than a quoting bug.
-  installCall = t: lib.concatStringsSep " " (
-    [
+  installCall =
+    t:
+    lib.concatStringsSep " " (
+      [
+        "\${DRY_RUN_CMD:-}"
+        "nixagent_install_upstream"
+        "--name"
+        (shq t.name)
+        "--command"
+        (shq t.binary)
+        "--probe"
+        (shq t.upstream.installs)
+        "--url"
+        (shq t.upstream.url)
+        "--runner"
+        (shq t.upstream.runner)
+        "--on-failure"
+        (shq cfg.onInstallFailure)
+        "--connect-timeout"
+        (toString cfg.connectTimeoutSeconds)
+        "--max-time"
+        (toString cfg.maxTimeSeconds)
+      ]
+      # A valueless flag, emitted only when the catalogue says the artifact needs the FHS loader.
+      # Absent for an entry that installs a script OR a static binary, so the loader preflight does
+      # not refuse a host that would have run it fine -- codex is the second case and the reason the
+      # field is named after the requirement rather than after the artifact.
+      ++ lib.optional t.upstream.needsDynamicLoader "--needs-dynamic-loader"
+
+      # `--env NAME=VALUE`, one per pair, sorted so the rendered script is stable across evaluations
+      # -- `attrNames` is already sorted, and checks/home-eval.nix pins the exact text. Empty for
+      # every entry but codex, whose installer gates its interactive prompt on an environment
+      # variable rather than a flag. Rendered as ONE shell word so a value containing a space cannot
+      # split into a second argument.
+      ++ lib.concatMap (n: [
+        "--env"
+        (shq "${n}=${t.upstream.env.${n}}")
+      ]) (lib.attrNames (t.upstream.env or { }))
+
+      # `--needs CMD`, one per entry-declared hard requirement, preflighted by name before anything
+      # is fetched. Empty for every entry but codex, whose installer parses release metadata with awk.
+      ++ lib.concatMap (c: [
+        "--needs"
+        (shq c)
+      ]) (t.upstream.needs or [ ])
+
+      ++ lib.optionals (t.upstream.args != [ ]) ([ "--" ] ++ map shq t.upstream.args)
+    );
+
+  # DeepSeek Harness deliberately does not pretend its documented npx invocation is a shell
+  # installer. This renders a call into the library's second delivery function, which creates an
+  # unversioned dispatcher and smoke-tests the official package without choosing a global npm
+  # prefix or putting the client in the store.
+  npxCall =
+    t:
+    lib.concatStringsSep " " [
       "\${DRY_RUN_CMD:-}"
-      "nixagent_install_upstream"
+      "nixagent_install_npx"
       "--name"
       (shq t.name)
       "--command"
       (shq t.binary)
       "--probe"
       (shq t.upstream.installs)
-      "--url"
-      (shq t.upstream.url)
-      "--runner"
-      (shq t.upstream.runner)
+      "--package"
+      (shq t.upstream.package)
       "--on-failure"
       (shq cfg.onInstallFailure)
-      "--connect-timeout"
-      (toString cfg.connectTimeoutSeconds)
       "--max-time"
       (toString cfg.maxTimeSeconds)
-    ]
-    # A valueless flag, emitted only when the catalogue says the artifact needs the FHS loader.
-    # Absent for an entry that installs a script OR a static binary, so the loader preflight does
-    # not refuse a host that would have run it fine -- codex is the second case and the reason the
-    # field is named after the requirement rather than after the artifact.
-    ++ lib.optional t.upstream.needsDynamicLoader "--needs-dynamic-loader"
+    ];
 
-    # `--env NAME=VALUE`, one per pair, sorted so the rendered script is stable across evaluations
-    # -- `attrNames` is already sorted, and checks/home-eval.nix pins the exact text. Empty for
-    # every entry but codex, whose installer gates its interactive prompt on an environment
-    # variable rather than a flag. Rendered as ONE shell word so a value containing a space cannot
-    # split into a second argument.
-    ++ lib.concatMap (n: [ "--env" (shq "${n}=${t.upstream.env.${n}}") ])
-      (lib.attrNames (t.upstream.env or { }))
-
-    # `--needs CMD`, one per entry-declared hard requirement, preflighted by name before anything
-    # is fetched. Empty for every entry but codex, whose installer parses release metadata with awk.
-    ++ lib.concatMap (c: [ "--needs" (shq c) ]) (t.upstream.needs or [ ])
-
-    ++ lib.optionals (t.upstream.args != [ ]) ([ "--" ] ++ map shq t.upstream.args)
-  );
-
-  # DeepSeek Harness deliberately does not pretend its documented npx invocation is a shell
-  # installer. This renders a call into the library's second delivery function, which creates an
-  # unversioned dispatcher and smoke-tests the official package without choosing a global npm
-  # prefix or putting the client in the store.
-  npxCall = t: lib.concatStringsSep " " [
-    "\${DRY_RUN_CMD:-}"
-    "nixagent_install_npx"
-    "--name"
-    (shq t.name)
-    "--command"
-    (shq t.binary)
-    "--probe"
-    (shq t.upstream.installs)
-    "--package"
-    (shq t.upstream.package)
-    "--on-failure"
-    (shq cfg.onInstallFailure)
-    "--max-time"
-    (toString cfg.maxTimeSeconds)
-  ];
-
-  deliveryCall = t:
-    if t.upstream.kind == "installer" then installCall t
-    else if t.upstream.kind == "npx" then npxCall t
-    else throw "nixagent: unsupported upstream kind ${t.upstream.kind}";
+  deliveryCall =
+    t:
+    if t.upstream.kind == "installer" then
+      installCall t
+    else if t.upstream.kind == "npx" then
+      npxCall t
+    else
+      throw "nixagent: unsupported upstream kind ${t.upstream.kind}";
 
   # ONE activation entry for the whole selection, not one per tool. The script body is inlined
   # once and called N times; N separate DAG entries would inline N copies of it and buy nothing,
@@ -170,8 +190,9 @@ let
   # Prepended to PATH for the duration of the install, and ONLY for it -- this is a local `PATH=`
   # on the activation's own environment, not `home.sessionPath`, because nothing here belongs in
   # the user's interactive shell. Empty by default, which renders no line at all.
-  pathPrelude = lib.optionalString (cfg.extraPath != [ ])
-    "PATH=${lib.concatStringsSep ":" cfg.extraPath}\${PATH:+:$PATH}\nexport PATH\n";
+  pathPrelude = lib.optionalString (
+    cfg.extraPath != [ ]
+  ) "PATH=${lib.concatStringsSep ":" cfg.extraPath}\${PATH:+:$PATH}\nexport PATH\n";
 
   activationEntry = {
     before = [ ];
@@ -187,7 +208,10 @@ in
     upstream = lib.mkOption {
       type = lib.types.listOf (lib.types.enum (lib.attrNames installable));
       default = [ ];
-      example = [ "claude-code" "omp" ];
+      example = [
+        "claude-code"
+        "omp"
+      ];
       description = ''
         Which agents to deliver through their OWN upstream mechanism into this user's home, rather
         than from pacman/AUR. Available: ${lib.concatStringsSep ", " (lib.attrNames installable)}.
@@ -215,7 +239,10 @@ in
     };
 
     onInstallFailure = lib.mkOption {
-      type = lib.types.enum [ "abort" "warn" ];
+      type = lib.types.enum [
+        "abort"
+        "warn"
+      ];
       default = "abort";
       description = ''
         What a failed install does to the activation.
@@ -343,7 +370,9 @@ in
 
   config = {
     nixagent.home.binaries = lib.listToAttrs (map (t: lib.nameValuePair t.name t.binary) selected);
-    nixagent.home.paths = lib.listToAttrs (map (t: lib.nameValuePair t.name "${homeDir}/${t.upstream.installs}") selected);
+    nixagent.home.paths = lib.listToAttrs (
+      map (t: lib.nameValuePair t.name "${homeDir}/${t.upstream.installs}") selected
+    );
     nixagent.home.prefixes = lib.unique (map prefixOf selected);
 
     # mkIf on both, so a home that selects nothing contributes NO activation entry and NO PATH

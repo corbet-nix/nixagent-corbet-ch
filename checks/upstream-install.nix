@@ -14,27 +14,37 @@
 #
 # NOTE ON `--no-build`: `nix flake check --no-build` evaluates this and stops, which proves only
 # that the derivation is well-formed. The behaviour above is exercised by a plain `nix flake check`.
-{ pkgs, lib ? pkgs.lib }:
+{
+  pkgs,
+  lib ? pkgs.lib,
+}:
 
 pkgs.runCommand "nixagent-upstream-install-check"
-{
-  nativeBuildInputs = with pkgs; [ bash coreutils gnused gnugrep shellcheck ];
+  {
+    nativeBuildInputs = with pkgs; [
+      bash
+      coreutils
+      gnused
+      gnugrep
+      shellcheck
+    ];
 
-  # The two files under test, copied into the store so the derivation is rebuilt whenever either
-  # changes -- the harness reads the library at runtime, which no dependency scan would notice.
-  installLib = ../lib/install-upstream.sh;
-  harness = ./upstream-install.sh;
-} ''
-  set -eu
+    # The two files under test, copied into the store so the derivation is rebuilt whenever either
+    # changes -- the harness reads the library at runtime, which no dependency scan would notice.
+    installLib = ../lib/install-upstream.sh;
+    harness = ./upstream-install.sh;
+  }
+  ''
+    set -eu
 
-  echo "== shellcheck: lib/install-upstream.sh is inlined into a real activation script =="
-  shellcheck --shell=bash "$installLib"
-  shellcheck --shell=bash "$harness"
+    echo "== shellcheck: lib/install-upstream.sh is inlined into a real activation script =="
+    shellcheck --shell=bash "$installLib"
+    shellcheck --shell=bash "$harness"
 
-  echo
-  echo "== behaviour: running the real function against a stubbed network =="
-  work="$(mktemp -d)"
-  bash "$harness" "$installLib" "$work"
+    echo
+    echo "== behaviour: running the real function against a stubbed network =="
+    work="$(mktemp -d)"
+    bash "$harness" "$installLib" "$work"
 
-  touch $out
-''
+    touch $out
+  ''

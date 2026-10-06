@@ -371,7 +371,10 @@
       # explicit package names here.
       runtime = {
         archPackages = [ ];
-        nixpkgsPackages = [ "nodejs" "pnpm" ];
+        nixpkgsPackages = [
+          "nodejs"
+          "pnpm"
+        ];
       };
 
       note = ''
@@ -508,7 +511,9 @@
         url = "https://dev.meta.ai/install.sh";
         runner = "bash";
         args = [ ];
-        env = { MUSE_NO_MODIFY_PATH = "1"; };
+        env = {
+          MUSE_NO_MODIFY_PATH = "1";
+        };
         installs = ".local/bin/muse";
 
         # Release asset muse-x86-linux 1.0.1-R2006.1, inspected 2026-09-04: ELF 64-bit LSB
@@ -584,7 +589,9 @@
         url = "https://chatgpt.com/codex/install.sh";
         runner = "sh";
         args = [ ];
-        env = { CODEX_NON_INTERACTIVE = "1"; };
+        env = {
+          CODEX_NON_INTERACTIVE = "1";
+        };
 
         # Measured on the first real switch that selected this entry (2026-08-11), not predicted:
         # the install failed with "Could not parse releases.openai.com release metadata for Codex
@@ -789,7 +796,11 @@
         # its private Node runtime and has a deterministic ~/.local layout. `--no-modify-path`
         # prevents the installer appending a block to a home-manager-generated shell rc; PATH is
         # published declaratively by modules/home.nix from `installs` below.
-        args = [ "--method" "standalone" "--no-modify-path" ];
+        args = [
+          "--method"
+          "standalone"
+          "--no-modify-path"
+        ];
         installs = ".local/bin/qwen";
 
         # The launcher is a shell wrapper around the bundled Linux Node runtime. Inspected from

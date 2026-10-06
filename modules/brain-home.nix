@@ -13,12 +13,21 @@
 # consumers can order after them (cfetch registration appends to Codex's AGENTS.md and must run
 # after codexBrainLinks). The records are the literal shape lib.hm.dag.entryAfter returns, which
 # keeps this module evaluable in the flake's checks without Home Manager as an input.
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 let
   cfg = config.nixagent.brain;
   brain = import ../lib/brain.nix;
   home = config.home.homeDirectory;
-  after = data: { after = [ "writeBoundary" ]; before = [ ]; inherit data; };
+  after = data: {
+    after = [ "writeBoundary" ];
+    before = [ ];
+    inherit data;
+  };
 in
 {
   options.nixagent.brain = {
@@ -68,36 +77,54 @@ in
 
   config = lib.mkIf cfg.enable {
     home.activation = {
-      claudeBrainLinks = after (brain.claude {
-        inherit home;
-        inherit (cfg) skills;
-        instructions = cfg.claude.instructions;
-        memoryDir = cfg.claude.memoryDir;
-        run = "run";
-      });
-      agentsSkillLinks = after (brain.agents { inherit home; inherit (cfg) skills; run = "run"; });
-      codexBrainLinks = after (brain.codex {
-        inherit home;
-        inherit (cfg) skills;
-        instructions = cfg.codex.instructions;
-        run = "run";
-      });
+      claudeBrainLinks = after (
+        brain.claude {
+          inherit home;
+          inherit (cfg) skills;
+          instructions = cfg.claude.instructions;
+          memoryDir = cfg.claude.memoryDir;
+          run = "run";
+        }
+      );
+      agentsSkillLinks = after (
+        brain.agents {
+          inherit home;
+          inherit (cfg) skills;
+          run = "run";
+        }
+      );
+      codexBrainLinks = after (
+        brain.codex {
+          inherit home;
+          inherit (cfg) skills;
+          instructions = cfg.codex.instructions;
+          run = "run";
+        }
+      );
     };
 
     systemd.user.services.nixagent-skill-links = lib.mkIf (cfg.refresh != null) {
       Unit.Description = "Link the shared skill library into every agent client";
       Service = {
         Type = "oneshot";
-        ExecStart = toString (pkgs.writeShellScript "nixagent-skill-links" ''
-          set -eu
-          export PATH=${lib.makeBinPath [ pkgs.coreutils ]}:$PATH
-          ${brain.skillsOnly { inherit home; inherit (cfg) skills; }}
-        '');
+        ExecStart = toString (
+          pkgs.writeShellScript "nixagent-skill-links" ''
+            set -eu
+            export PATH=${lib.makeBinPath [ pkgs.coreutils ]}:$PATH
+            ${brain.skillsOnly {
+              inherit home;
+              inherit (cfg) skills;
+            }}
+          ''
+        );
       };
     };
     systemd.user.timers.nixagent-skill-links = lib.mkIf (cfg.refresh != null) {
       Unit.Description = "Refresh the shared skill library links";
-      Timer = { OnStartupSec = "1min"; OnUnitActiveSec = cfg.refresh; };
+      Timer = {
+        OnStartupSec = "1min";
+        OnUnitActiveSec = cfg.refresh;
+      };
       Install.WantedBy = [ "timers.target" ];
     };
   };
