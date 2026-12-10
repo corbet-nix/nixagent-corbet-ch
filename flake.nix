@@ -54,7 +54,7 @@
       # mutable path (shell installer or the documented npx dispatch) and puts it on PATH -- nix
       # ensures the command exists and never owns the client payload. This is how a NixOS host gets these tools, and how ANY host gets
       # one whose distro package has fallen behind (measured: the AUR carried omp 17.2.2/17.2.3
-      # against an upstream 17.2.12 on 2026-08-10, both flagged out of date). Independent of the
+      # against an upstream 17.2.12, both flagged out of date). Independent of the
       # system plane above: a consumer picks per host, and neither is forced.
       homeManagerModules.cfetch = ./modules/cfetch-home.nix;
       # The brain: one shared knowledge store -- above all ONE skill library -- wired into every

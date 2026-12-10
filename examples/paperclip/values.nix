@@ -19,7 +19,7 @@
       hostPath = "/srv/brain";
       skills = "/home/alice/brain/skills";
       skillsHostPath = "/srv/brain/skills";
-      claudeInstructions = "@~/agents/AGENTS.md";
+      claudeInstructions = "@~/brain/AGENTS.md";
       claudeMemoryDir = "/home/alice/brain/memory/$(uname -n)";
       codexInstructions = "Read /home/alice/brain/AGENTS.md first.";
     };

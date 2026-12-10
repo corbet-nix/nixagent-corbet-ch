@@ -10,7 +10,7 @@
 # is empty). Text arguments are written verbatim through quoted heredocs; path arguments are
 # placed in double quotes, so a caller may use shell expansion such as $(uname -n) in them.
 #
-# Where each client looks, measured with a probe skill on 2026-09-26: Claude Code reads
+# Where each client looks, measured with a probe skill: Claude Code reads
 # ~/.claude/skills only; Codex, opencode and Grok Build all read the tool-neutral
 # ~/.agents/skills from the home. Both folders also hold content the tools install themselves
 # (Claude Code's `synced/` subtree of account skills, Orca's own skills), so the library is linked

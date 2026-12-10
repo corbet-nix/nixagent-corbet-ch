@@ -362,7 +362,7 @@ let
       )).success == false;
 
     # openai-codex is deliberately NOT in the refused pair any more -- it moved into the selectable
-    # set on 2026-08-11 when its real installer URL was found. Asserted as selectable in the
+    # set when its real installer URL was found. Asserted as selectable in the
     # positive direction too, because "no longer an eval error" is exactly the kind of change a
     # negative-only assertion cannot see.
     "openai-codex is selectable, not refused -- the entry whose recorded 403 came from a URL the vendor never used" =

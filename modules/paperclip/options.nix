@@ -93,7 +93,7 @@ let
         description = ''
           A second adapter the reconciler switches the agent to while its own provider's
           subscription quota is scarce (see quotaFailover), and back once it recovers.
-          Instructions and the brain's skills are the same for both, so the agent's work
+          Instructions and the shared knowledge store's skills are the same for both, so the agent's work
           carries on.
         '';
       };

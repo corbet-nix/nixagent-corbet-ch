@@ -11,7 +11,7 @@ resolve between them. It is the only entry in the catalogue whose correct list d
 
 ## What was checked, and what each source actually knows
 
-Verified 2026-08-07, three independent sources:
+Verified against three independent sources:
 
 | Source | What it answers | Result for `claude-code` |
 |---|---|---|

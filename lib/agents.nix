@@ -45,8 +45,8 @@
 #
 # nixpkgs really does carry six of the eight CLIs. Force-evaluated -- not `hasAttrByPath` alone,
 # which cannot tell a live attribute from a rename-to-throw. The original five were measured
-# 2026-08-11 against nixpkgs-unstable HEAD d482ef84; the Grok and Qwen rows were measured
-# 2026-09-04, the muse row the same day via pkgs/by-name (no muse-code entry; `muse` there is
+# against nixpkgs-unstable HEAD d482ef84; the Grok and Qwen rows were measured later, the muse
+# row the same way via pkgs/by-name (no muse-code entry; `muse` there is
 # the unrelated MuSE audio sequencer, as on Arch). Each uses its project's release feed and the
 # Arch package API alongside, because
 # the ONLY honest version of this table is one with all three columns:
@@ -66,7 +66,7 @@
 # claude-code, level for opencode's packaging lag, and catastrophically behind only for gemini-cli
 # -- which nixpkgs is winding down rather than tracking (see that entry). An earlier revision of
 # this header claimed "every one of the four is behind the distro package". That was true of the
-# snapshot it was taken from (2026-08-03) and is false now. Freshness is a race that changes hands
+# snapshot it was taken from and is false now. Freshness is a race that changes hands
 # week to week, so a rule resting on it would have to be re-argued every week.
 #
 # THE RULE DOES NOT REST ON IT. It rests on ONE structural property, and this is the whole reason:
@@ -218,7 +218,7 @@
 #                           refusing it there would be a false negative rather than caution.
 #
 #                           ⚠ IT IS NOT "IS THIS A NATIVE BINARY", which is what this field was
-#                           called until 2026-08-11 and is the reason it is not called that now.
+#                           once called and is the reason it is not called that now.
 #                           `openai-codex` ships the most native artifact in the catalogue -- a
 #                           258 MB Rust executable -- and needs NO loader, because it is a
 #                           static-PIE musl build with no PT_INTERP segment at all (verified by
@@ -285,7 +285,7 @@
       nixpkgs = null;
 
       # THE ONE ENTRY THAT IS NOT THE SAME ANSWER ON EVERY ARCH-FAMILY HOST, and the reason
-      # `archRepoOn` exists at all. Checked three ways on 2026-08-07:
+      # `archRepoOn` exists at all. Checked three ways:
       #
       #   archlinux.org package search  -> 0 results. Upstream Arch does not package it, in any
       #                                    repository, on any architecture.
@@ -304,11 +304,11 @@
       archRepoOn = [ "cachyos" ];
 
       # Anthropic's own installer, and the entry the upstream mode was built against because it was
-      # already in use by hand on a host here: `~/.local/bin/claude` pointing into
+      # already in use by hand: `~/.local/bin/claude` pointing into
       # `~/.local/share/claude/versions/<version>`, which is this installer's layout.
       #
       # `installs` is NOT readable out of install.sh, and that is worth stating rather than
-      # implying. The script (read 2026-08-10) only downloads a versioned binary into
+      # implying. The script only downloads a versioned binary into
       # `~/.claude/downloads`, checksums it against the release manifest, runs `<binary> install`,
       # and deletes the download. The launcher path is decided inside that `install` subcommand,
       # so the value below is taken from a live host where this installer was used, not from the
@@ -340,7 +340,7 @@
 
     deepseek-harness = {
       # DeepSeek's own harness, not one of the similarly named community CLIs. Verified
-      # 2026-09-04 against the same three package sources as every distro-plane entry:
+      # against the same three package sources as every distro-plane entry:
       #
       #   archlinux.org package search  -> no DeepSeek harness package in an official repository.
       #   AUR RPC                       -> deepseek-harness-bin 0.1.2rc.1-1, current with npm.
@@ -394,7 +394,7 @@
       binary = "gemini";
       nixpkgs = null;
 
-      # NO VENDOR INSTALLER, and RE-PROBED 2026-08-11 rather than left on the earlier note --
+      # NO VENDOR INSTALLER, and RE-PROBED rather than left on the earlier note --
       # because the sibling entry below shows what a stale probe costs. Every candidate answers 404
       # (raw .../main/install.sh, .../master/install.sh, .../main/scripts/install.sh), gemini-cli.dev
       # does not resolve, and storage.googleapis.com/gemini-cli/install.sh answers 403. The README
@@ -420,7 +420,7 @@
       note = ''
         Google's terminal agent for Gemini (github.com/google-gemini/gemini-cli). Package
         `gemini-cli`, command `gemini`. Official upstream Arch `extra` (archlinux.org search:
-        `extra`, x86_64, 2026-08-07), so no AUR helper is needed for it anywhere.
+        `extra`, x86_64), so no AUR helper is needed for it anywhere.
 
         Distro-plane only: with no vendor installer, a host that cannot use pacman gets nothing
         for this entry, and says so at eval time rather than at runtime -- `nixagent.home.upstream`
@@ -428,10 +428,10 @@
 
         ⚠ THE VENDOR IS RETIRING IT, which is context this catalogue should carry before anyone
         spends effort widening a plane to reach it. Google announced Gemini CLI's replacement by
-        Antigravity CLI, and nixpkgs marked the package accordingly on 2026-08-07:
+        Antigravity CLI, and nixpkgs marked the package accordingly:
         `meta.problems.removal.message` reads "Unpaid tier and Google AI Pro/Ultra users: Gemini
         CLI was replaced by Antigravity CLI." That also explains the freshest measurement in this
-        file's header -- nixpkgs has not bumped this package since 2026-06-22 and is 8 stable
+        file's header -- nixpkgs has not bumped this package for some time and is 8 stable
         releases behind, which is a wind-down rather than a packaging lag. `antigravity-cli` is
         already in nixpkgs (1.1.11, a fetched-binary package). Whether this catalogue follows the
         vendor there is a decision for a consumer, not something to infer here.
@@ -440,7 +440,7 @@
 
     grok-build = {
       # The PRODUCT is Grok Build, the package is `grok-build`, and the command is `grok`.
-      # Verified 2026-09-04 against all three package sources used for this catalogue:
+      # Verified against all three package sources used for this catalogue:
       #
       #   archlinux.org package search  -> 0 results for grok, grok-build and grok-cli.
       #   AUR RPC                       -> grok-build 1.0.13-1, matching x.ai/cli/stable.
@@ -465,7 +465,7 @@
         args = [ ];
         installs = ".grok/bin/grok";
 
-        # Official stable 1.0.13 linux-x86_64 artifact, inspected 2026-09-04: ELF PIE with no
+        # Official stable 1.0.13 linux-x86_64 artifact, inspected: ELF PIE with no
         # PT_INTERP (`file`: "static-pie linked"). It starts on NixOS without the FHS loader.
         needsDynamicLoader = false;
       };
@@ -478,7 +478,7 @@
     };
 
     muse-code = {
-      # Meta's terminal coding agent, powered by Muse Spark. Verified 2026-09-04 against the
+      # Meta's terminal coding agent, powered by Muse Spark. Verified against the
       # same three package sources as every distro-plane entry:
       #
       #   archlinux.org package search  -> 0 results for muse-code. (`muse` in extra is the
@@ -516,7 +516,7 @@
         };
         installs = ".local/bin/muse";
 
-        # Release asset muse-x86-linux 1.0.1-R2006.1, inspected 2026-09-04: ELF 64-bit LSB
+        # Release asset muse-x86-linux 1.0.1-R2006.1, inspected: ELF 64-bit LSB
         # executable, statically linked. It starts on NixOS without the FHS loader, like codex
         # and grok-build -- flagging it would demand nix-ld on hosts that run it bare.
         needsDynamicLoader = false;
@@ -551,7 +551,7 @@
         nixpkgsPackages = [ "bubblewrap" ];
       };
 
-      # ⚠ THIS ENTRY READ `upstream = null` FROM 2026-08-07 TO 2026-08-11, AND THAT WAS WRONG.
+      # ⚠ AN EARLIER REVISION OF THIS ENTRY READ `upstream = null`, AND THAT WAS WRONG.
       # The recorded finding was "openai.com/codex/install.sh answers 403". The URL answers 403
       # because it was never OpenAI's -- the installer is served from a different host entirely,
       # and the project README has documented it the whole time:
@@ -559,9 +559,9 @@
       #     curl -fsSL https://chatgpt.com/codex/install.sh | sh        -> HTTP 200, 30285 bytes
       #
       # A 403 is a fact about a URL, not about a tool, and treating one as the other kept this tool
-      # off every NixOS host for four days. The lesson is in the header: re-probe before concluding
-      # a vendor ships nothing, and probe what the vendor DOCUMENTS rather than what a naming
-      # convention suggests.
+      # off every NixOS host until it was re-probed. The lesson is in the header: re-probe before
+      # concluding a vendor ships nothing, and probe what the vendor DOCUMENTS rather than what a
+      # naming convention suggests.
       #
       # `sh`, not bash: the script opens `#!/bin/sh` and is POSIX throughout.
       #
@@ -593,7 +593,7 @@
           CODEX_NON_INTERACTIVE = "1";
         };
 
-        # Measured on the first real switch that selected this entry (2026-08-11), not predicted:
+        # Measured on the first real switch that selected this entry, not predicted:
         # the install failed with "Could not parse releases.openai.com release metadata for Codex
         # latest" on a host whose PATH had curl, bash, coreutils, tar, gzip, unzip, grep and sed --
         # everything the other three installers need, and no awk. `parse_release_metadata` is
@@ -617,7 +617,7 @@
 
       note = ''
         OpenAI's terminal coding agent (github.com/openai/codex). Official upstream Arch `extra`
-        (verified 2026-08-07).
+        (verified).
 
         THE PACKAGE AND THE COMMAND DISAGREE, in both directions from the upstream project name:
         the pacman package is `openai-codex` (the bare `codex` is taken on Arch), the command it
@@ -645,7 +645,7 @@
 
       # The one catalogued installer that does NOT use ~/.local/bin, and the reason `installs` is
       # a per-entry field instead of one module-wide prefix option. Read out of the script itself
-      # (2026-08-10, line 68): `INSTALL_DIR=$HOME/.opencode/bin`, hard-coded, honouring no env
+      # (line 68 when read): `INSTALL_DIR=$HOME/.opencode/bin`, hard-coded, honouring no env
       # var, followed by `mv`/`chmod 755` of the downloaded binary into it.
       #
       # `--no-modify-path` IS REQUIRED, not tidiness. Without it the installer walks
@@ -672,7 +672,7 @@
         a client by the placement rule -- being able to point it at a locally-served model does not
         make it an inference engine, exactly as a browser is not a web server.
 
-        Official upstream Arch `extra` (verified 2026-08-07). Package name, command name and
+        Official upstream Arch `extra` (verified). Package name, command name and
         project name all agree, which is worth noting only because several entries here do not.
       '';
     };
@@ -694,7 +694,7 @@
       binary = "omp";
 
       # `nixpkgs = null` here is the policy as everywhere, but note that it is also the FACT for
-      # once. Force-evaluated against the pinned revision on 2026-08-10: no `omp`, no `oh-my-pi`.
+      # once. Force-evaluated against the pinned revision: no `omp`, no `oh-my-pi`.
       # There IS a `pkgs.pi-coding-agent` and it is a trap -- version 0.83.0, homepage pi.dev,
       # mainProgram `pi`. That is Mario Zechner's pi-mono, the project omp FORKED FROM, not omp.
       # A reader pattern-matching on the npm name `@oh-my-pi/pi-coding-agent` would install a
@@ -702,7 +702,7 @@
       nixpkgs = null;
 
       # AUR-ONLY, AND THE FIRST ENTRY WHERE THE AUR IS ITSELF THE STALE COPY. All three names
-      # checked 2026-08-10 against the same three sources this file's header requires:
+      # checked against the same three sources this file's header requires:
       #
       #   archlinux.org package search  -> 0 results for `oh-my-pi-bin`, `oh-my-pi` AND `omp`.
       #                                    Upstream Arch packages none of them.
@@ -716,14 +716,14 @@
       # WHICH OF THE TWO AUR PACKAGES: `oh-my-pi-bin`, the prebuilt release binary. They conflict
       # with each other (`oh-my-pi-bin` declares Provides+Conflicts on `oh-my-pi`), so this is a
       # real choice, and the source package loses it on build cost rather than on principle. AUR
-      # RPC, 2026-08-10:
+      # RPC:
       #
       #   oh-my-pi-bin  17.2.2-1  depends: glibc
       #                           makedepends: none      6 votes,  popularity 2.63
-      #                           flagged out-of-date 2026-08-08
+      #                           flagged out-of-date
       #   oh-my-pi      17.2.3-1  depends: glibc opus pcre2
       #                           makedepends: bazel bun git   2 votes, popularity 0.84
-      #                           flagged out-of-date 2026-08-04
+      #                           flagged out-of-date
       #
       # `oh-my-pi` builds the project's ~55k-line Rust engine plus its Bun/TypeScript frontend
       # from source, under bazel, on every version bump -- of a project that ships several
@@ -732,7 +732,7 @@
       # heavier dependency set for the same result.
       #
       # Note what the two versions say together, because it is the whole argument for the second
-      # delivery mode: upstream was 17.2.12 (released 2026-08-09) while the newest of the two AUR
+      # delivery mode: upstream was 17.2.12 while the newest of the two AUR
       # packages sat at 17.2.3, and BOTH list an `omp-updater` bot as co-maintainer. Automation in
       # the packaging loop did not keep them within ten patch releases of upstream. A host that
       # wants this tool current uses `nixagent.home.upstream`, not the AUR.
@@ -742,8 +742,8 @@
         runner = "sh";
 
         # `--binary` IS LOAD-BEARING, and this is the finding that made `args` a field. The
-        # installer's DEFAULT branch is not deterministic about WHERE it installs (script read
-        # 2026-08-10):
+        # installer's DEFAULT branch is not deterministic about WHERE it installs, going by
+        # the script:
         #
         #   bun on PATH, matching arch  -> `bun install -g @oh-my-pi/pi-coding-agent`, which lands
         #                                  in bun's own global prefix ($BUN_INSTALL/bin, i.e.
@@ -782,7 +782,7 @@
       binary = "qwen";
       nixpkgs = null;
 
-      # Official upstream Arch `extra`, verified 2026-09-04 through archlinux.org's package API.
+      # Official upstream Arch `extra`, verified through archlinux.org's package API.
       # CachyOS exposes its rebuilt copy from cachyos-extra-v3 as well as the upstream extra entry,
       # so this remains a pacman name on both supported distro answers. The separate AUR
       # `qwen-code-bin` is newer today, but an official repository entry does not belong on the AUR
@@ -804,7 +804,7 @@
         installs = ".local/bin/qwen";
 
         # The launcher is a shell wrapper around the bundled Linux Node runtime. Inspected from
-        # Qwen's v0.23.0 linux-x64 archive on 2026-09-04: that Node executable declares
+        # Qwen's v0.23.0 linux-x64 archive: that Node executable declares
         # `INTERP /lib64/ld-linux-x86-64.so.2`, so the complete command needs the FHS loader even
         # though the probe path itself begins with a shebang.
         needsDynamicLoader = true;
@@ -829,7 +829,7 @@
   desktop = {
     chatgpt-desktop = {
       # Plain Arch and CachyOS package the same official OpenAI application under different names.
-      # Verified 2026-08-31:
+      # Verified against the sources below:
       #
       #   archlinux.org package search       -> 0 results.
       #   AUR RPC (`chatgpt-desktop`)        -> 26.825.51511-1, current; source is OpenAI's
@@ -860,7 +860,7 @@
     };
 
     claude-desktop = {
-      # Official Linux package, verified 2026-08-31:
+      # Official Linux package, verified against the sources below:
       #
       #   archlinux.org package search   -> 0 results.
       #   AUR RPC                        -> claude-desktop 1.40609.0-1, current; source is
@@ -888,7 +888,7 @@
     };
 
     opencode-desktop = {
-      # AUR-only on EVERY distro, verified 2026-09-19:
+      # AUR-only on EVERY distro, verified against the sources below:
       #
       #   archlinux.org package search   -> 0 results.
       #   `pacman -Si opencode-desktop` / `-bin` -> no result (no CachyOS repo build either).

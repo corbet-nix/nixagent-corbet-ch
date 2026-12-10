@@ -17,8 +17,8 @@
 #
 # ── THE AUR NAME IS NOT THE TOOL'S NAME, AND THAT IS A FINDING, NOT A CHOICE ───────────────────
 #
-# AUR package base `cfetch` was already taken (an unrelated C system-info fetcher, 1.0.2, checked
-# 2026-08-21), so the package base is `cfetch-agent`, carrying provides/conflicts on `cfetch` and
+# AUR package base `cfetch` was already taken (an unrelated C system-info fetcher, 1.0.2), so the
+# package base is `cfetch-agent`, carrying provides/conflicts on `cfetch` and
 # still installing /usr/bin/cfetch. On CachyOS and plain Arch alike this is AUR-only —
 # no repository carries it — so the name lands on the AUR list unconditionally; there is no
 # `archRepoOn` to resolve, and putting it on the pacman list would abort the whole transaction.

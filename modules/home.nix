@@ -11,7 +11,7 @@
 #   - a NixOS host, which has no pacman at all. Its only nix-native option would be a nixpkgs
 #     derivation, which is the one thing this repo refuses (../lib/agents.nix's header carries the
 #     measurements: these tools ship their own updater, and a read-only store path cannot run it).
-#   - ANY host wanting a tool whose distro package has fallen behind. Measured 2026-08-10: the AUR
+#   - ANY host wanting a tool whose distro package has fallen behind. Measured: the AUR
 #     carried omp 17.2.2/17.2.3 against an upstream 17.2.12, both packages flagged out of date,
 #     both with an updater bot as co-maintainer. The AUR is a human in the loop of a project that
 #     ships several times a week, and for a fast enough project it pins as badly as nixpkgs would.
@@ -74,7 +74,7 @@ let
   prefixOf = t: "${homeDir}/${builtins.dirOf t.upstream.installs}";
 
   # ALWAYS quote, rather than `lib.escapeShellArg`. Measured against the pinned nixpkgs
-  # (b7c2ada, 2026-08-10): `escapeShellArg ".local/bin/claude"` returns `.local/bin/claude`,
+  # (b7c2ada): `escapeShellArg ".local/bin/claude"` returns `.local/bin/claude`,
   # unquoted -- current nixpkgs omits the quotes whenever it judges a string safe. The judgement
   # is sound and the result is a correct shell word either way, but WHICH form comes out is a
   # nixpkgs implementation detail, and what this module renders is a shipped artifact whose exact
@@ -226,8 +226,8 @@ in
         checked) fails at eval time, which is the point: the alternative is an activation that
         looks fine and installs nothing.
 
-        THE SET IS NOT FIXED AND HAS GROWN. `openai-codex` was in that refused list until
-        2026-08-11, on a recorded 403 -- from a URL OpenAI never served the installer from. Its
+        THE SET IS NOT FIXED AND HAS GROWN. `openai-codex` was once in that refused list,
+        on a recorded 403 -- from a URL OpenAI never served the installer from. Its
         real one has been in the project README the whole time. Re-probe before treating an
         installer-less entry as permanent; the catalogue records findings, not verdicts.
 

@@ -157,6 +157,6 @@ def reconcile_agents(key, company, spec, attention, usage):
             if missing:
                 change(key, f"apply agentDefaults to {name} {sorted(missing)}", lambda have=have, missing=missing: call("PATCH", f"/agents/{have['id']}", {"adapterConfig": missing}))
         if (have.get("runtimeConfig") or {}).get("aiConnection"):
-            attention["board"].append(f"Agent **{name}** ({key}) is bound to a Paperclip AI connection, which gives every run a throwaway home without the brain. Clear `runtime_config.aiConnection` for it (the API keeps the binding).")
+            attention["board"].append(f"Agent **{name}** ({key}) is bound to a Paperclip AI connection, which gives every run a throwaway home without the shared knowledge store. Clear `runtime_config.aiConnection` for it (the API keeps the binding).")
 
 

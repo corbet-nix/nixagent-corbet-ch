@@ -2,8 +2,8 @@
 
 **Finding.** The premise this repo was built on — "nixpkgs pins a release, a distro package does
 not" — is only half true. A distro package is still a *human packaging a release*, and for a
-project that ships several times a week that human is a lag source of exactly the same kind. On
-2026-08-10, upstream `omp` was **17.2.12** while the newer of its two AUR packages sat at
+project that ships several times a week that human is a lag source of exactly the same kind. At
+the time of the measurement, upstream `omp` was **17.2.12** while the newer of its two AUR packages sat at
 **17.2.3**, ten patch releases behind, with an automated updater account listed as co-maintainer on
 both.
 
@@ -14,13 +14,13 @@ never only staleness.
 
 ## The measurement
 
-AUR RPC v5 and each project's own release feed, 2026-08-10:
+AUR RPC v5 and each project's own release feed:
 
 | Tool | Upstream latest | Distro package | Behind by |
 |---|---|---|---|
-| `omp` | **17.2.12**, released 2026-08-09 | AUR `oh-my-pi-bin` 17.2.2-1, **flagged out-of-date 2026-08-08**<br>AUR `oh-my-pi` 17.2.3-1, **flagged out-of-date 2026-08-04** | 9–10 patch releases |
-| `claude-code` | 2.1.226 | AUR 2.1.220-1, **flagged out-of-date 2026-08-04**<br>`cachyos` repo 2.1.222-1 | 4–6 patch releases |
-| `opencode` | 1.18.16, released 2026-08-10 | Arch `extra` 1.18.15-1 | 1 |
+| `omp` | **17.2.12** | AUR `oh-my-pi-bin` 17.2.2-1, **flagged out-of-date**<br>AUR `oh-my-pi` 17.2.3-1, **flagged out-of-date** | 9–10 patch releases |
+| `claude-code` | 2.1.226 | AUR 2.1.220-1, **flagged out-of-date**<br>`cachyos` repo 2.1.222-1 | 4–6 patch releases |
+| `opencode` | 1.18.16 | Arch `extra` 1.18.15-1 | 1 |
 | `gemini-cli` | 0.54.4 | Arch `extra` 1:0.50.0-1 | 4 minor releases |
 | `codex` | 0.147.0 | Arch `extra` `openai-codex` 0.146.1-1 | 1 minor |
 

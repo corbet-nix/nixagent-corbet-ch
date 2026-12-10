@@ -211,7 +211,7 @@ let
       && cat.cli.muse-code.arch == "muse-code-bin";
 
     # omp is in no upstream Arch repository and in no derivative's repository either (all three of
-    # `oh-my-pi-bin`, `oh-my-pi` and `omp` checked 2026-08-10 -- see its catalogue entry), so it
+    # `oh-my-pi-bin`, `oh-my-pi` and `omp` checked -- see its catalogue entry), so it
     # carries no `archRepoOn` and must stay on the AUR list whatever the host says it runs. Pinned
     # separately because a future `archRepoOn` would silently move it to the wrong transaction.
     "omp is AUR on EVERY distro, under its PACKAGE name -- the key `omp` is the tool, `oh-my-pi-bin` is the package, and only the latter may reach a package list" =
@@ -408,7 +408,7 @@ let
         t: t.upstream ? needsDynamicLoader && lib.isBool t.upstream.needsDynamicLoader
       ) withUpstream;
 
-    # Renamed from `nativeBinary` on 2026-08-11 because codex is a static-PIE musl binary that
+    # Renamed from `nativeBinary` because codex is a static-PIE musl binary that
     # needs no loader: the field is about the REQUIREMENT, not the artifact. Pinned so a revert to
     # the old name -- which would evaluate to null and disarm the check above -- cannot land quietly.
     "no entry carries the retired `nativeBinary` name, which named the artifact rather than the host requirement" =
@@ -476,7 +476,7 @@ let
     # "add an installer URL" stays a deliberate edit with a
     # measurement behind it rather than something a refactor can invent.
     #
-    # This list GREW on 2026-08-11 and the assertion is here to make that visible when it happens:
+    # This list has grown before and the assertion is here to make that visible when it happens:
     # openai-codex moved out of the null set because the 403 it was recorded on came from a URL the
     # vendor never used. Updating this line is the moment to write down what was actually probed.
     "exactly the researched entries carry an upstream delivery path -- only the two desktop apps and gemini-cli carry recorded nulls" =
