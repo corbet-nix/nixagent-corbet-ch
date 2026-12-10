@@ -14,7 +14,7 @@ working.
 
 ## Flake outputs
 
-The flake exposes modules, library values and checks. It has no `packages` output.
+The flake exposes modules, library values, checks and one package.
 
 | Output | Value |
 |---|---|
@@ -24,6 +24,7 @@ The flake exposes modules, library values and checks. It has no `packages` outpu
 | `homeManagerModules.brain` | `modules/brain-home.nix` (shared knowledge store wiring) |
 | `homeManagerModules.cfetch` | `modules/cfetch-home.nix` (cfetch config, daemon and registration) |
 | `nixidyModules.paperclip` | `modules/paperclip` (Paperclip deployment and organisation) |
+| `packages.x86_64-linux.orca-ide` | `pkgs/orca-ide.nix`: the Orca IDE (agent development environment), wrapped from the vendor's AppImage release and pinned by hash |
 | `lib.policy` | `modules/nixagent.nix` |
 | `lib.catalogue` | the raw catalogue from `lib/agents.nix` |
 | `lib.brain` | `lib/brain.nix`; functions `writeText`, `skillLinks`, `claude`, `agents`, `codex`, `all` and `skillsOnly` |
@@ -413,6 +414,7 @@ nixidy evaluation.
 | Path | Purpose |
 |---|---|
 | `flake.nix` | Flake inputs and outputs listed above. |
+| `pkgs/orca-ide.nix` | The Orca IDE package. |
 | `lib/agents.nix` | The catalogue: one entry per client with its package name, command, AUR status, runtime prerequisites and upstream delivery record. |
 | `lib/brain.nix` | POSIX shell snippets that link one knowledge store and skill library into agent-client homes. |
 | `lib/install-upstream.sh` | The upstream plane's shell implementation: installer and npx delivery functions, inlined into the activation script and executed by the install check. |

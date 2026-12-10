@@ -86,6 +86,12 @@
       lib.catalogue = import ./lib/agents.nix { };
       lib.brain = import ./lib/brain.nix;
 
+      # The Orca IDE, wrapped from the vendor's AppImage: it is released for x86_64 Linux only,
+      # so no other system exports it.
+      packages = nixpkgs.lib.genAttrs [ "x86_64-linux" ] (system: {
+        orca-ide = (pkgsFor system).callPackage ./pkgs/orca-ide.nix { };
+      });
+
       # `nix flake check` does not evaluate `systemManagerModules` or `homeManagerModules` on its
       # own, so a green check on this repo without these files would cover nothing but flake
       # syntax. Each file's own header states what is under test and what deliberately is not.
