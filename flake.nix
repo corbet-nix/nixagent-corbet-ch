@@ -61,6 +61,9 @@
       # agent client of a home. `lib.brain` carries the same snippets for containers without
       # home-manager (an agent-orchestration pod). See lib/brain.nix and modules/brain-home.nix.
       homeManagerModules.brain = ./modules/brain-home.nix;
+      # The agent tooling we write (cant, clcd, cocd), installed from its published releases by
+      # version and hash; nothing is compiled. modules/tools-home.nix carries the contract.
+      homeManagerModules.tools = ./modules/tools-home.nix;
 
       # A Paperclip agent company, declared: the server's deployment wired to the same brain as
       # every host, and its organisation (companies, agents, connections) kept by a reconciler.
@@ -106,6 +109,7 @@
         cfetch-home-eval = import ./checks/cfetch-home-eval.nix { pkgs = pkgsFor system; };
         brain-links = import ./checks/brain-links.nix { pkgs = pkgsFor system; };
         brain-home-eval = import ./checks/brain-home-eval.nix { pkgs = pkgsFor system; };
+        tools-home-eval = import ./checks/tools-home-eval.nix { pkgs = pkgsFor system; };
         # The reconciler at least compiles and its manager-first ordering holds; driving it
         # against a live Paperclip is the consumer's report-mode pass.
         paperclip-reconciler =
