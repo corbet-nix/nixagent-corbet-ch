@@ -351,9 +351,9 @@ let
     # An entry with `upstream = null` has no vendor installer (each records what was checked).
     # Selecting one must be an EVAL error, not an activation that fetches nothing: `deepSeq`
     # forces through the lazy listOf-enum merge that rejects it, which `tryEval` alone would not.
-    "the selection is typed to entries that HAVE an installer -- naming gemini-cli is refused at eval time, not discovered on a host" =
+    "the selection is typed to entries that HAVE an installer -- naming antigravity-cli is refused at eval time, not discovered on a host" =
       (builtins.tryEval (
-        builtins.deepSeq (evalWith { upstream = [ "gemini-cli" ]; }).nixagent.home.upstream true
+        builtins.deepSeq (evalWith { upstream = [ "antigravity-cli" ]; }).nixagent.home.upstream true
       )).success == false;
 
     "a desktop entry with no vendor installer script is refused -- distro packages are not unpacked into the home plane" =

@@ -90,7 +90,9 @@ a missing parser otherwise presents as a network failure.
 
 ## Entries with no installer script
 
-`gemini-cli` carries `upstream = null`: the vendor distributes it through npm, with no per-user
+`gemini-cli` carried `upstream = null` (it has since been replaced in the catalogue by
+`antigravity-cli`, which records a null for a different reason: its installer edits shell files
+unconditionally): the vendor distributed it through npm, with no per-user
 Linux installer script. `npm install -g` was considered and rejected as an upstream mode. It
 installs into whichever node prefix is configured — a nix-store node's is read-only, a system
 node's is root-owned, and an nvm node's moves with the active version — so the path this catalogue

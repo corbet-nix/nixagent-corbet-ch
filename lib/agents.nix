@@ -64,8 +64,8 @@
 #
 # READ THAT TABLE HONESTLY: nixpkgs is not uniformly behind. It is AHEAD of Arch for codex and for
 # claude-code, level for opencode's packaging lag, and catastrophically behind only for gemini-cli
-# -- which nixpkgs is winding down rather than tracking (see that entry). An earlier revision of
-# this header claimed "every one of the four is behind the distro package". That was true of the
+# -- which nixpkgs was winding down rather than tracking (see the `antigravity-cli` entry). An
+# earlier revision of this header claimed "every one of the four is behind the distro package". That was true of the
 # snapshot it was taken from and is false now. Freshness is a race that changes hands
 # week to week, so a rule resting on it would have to be re-argued every week.
 #
@@ -389,52 +389,58 @@
       '';
     };
 
-    gemini-cli = {
-      arch = "gemini-cli";
-      binary = "gemini";
+    antigravity-cli = {
+      # Google's Antigravity CLI replaced Gemini CLI, which this catalogue carried before it (see the
+      # note). Package `antigravity-cli`, command `agy`. Checked against the same sources as the
+      # other distro-plane entries:
+      #
+      #   archlinux.org package search  -> not in an official Arch repository.
+      #   AUR RPC                       -> `antigravity-cli`, flagged out of date against the vendor.
+      #   `pacman -Si` on CachyOS       -> `antigravity-cli` in the distribution's own repository,
+      #                                    at the vendor's release or one behind.
+      #
+      # So it is AUR on plain Arch and a repository package on CachyOS, the same shape as
+      # `claude-code`: `archRepoOn` lifts it to the pacman list only where the repository is known
+      # to carry it, and every other distro gets the safe AUR answer.
+      arch = "antigravity-cli";
+      binary = "agy";
       nixpkgs = null;
+      aur = true;
+      archRepoOn = [ "cachyos" ];
 
-      # NO VENDOR INSTALLER, and RE-PROBED rather than left on the earlier note --
-      # because the sibling entry below shows what a stale probe costs. Every candidate answers 404
-      # (raw .../main/install.sh, .../master/install.sh, .../main/scripts/install.sh), gemini-cli.dev
-      # does not resolve, and storage.googleapis.com/gemini-cli/install.sh answers 403. The README
-      # documents npx, `npm install -g`, Homebrew, MacPorts and conda -- no shell installer.
-      #
-      # AND NO BINARY TO PLACE EITHER, which the earlier note got wrong by inference. The last 15
-      # releases (stable, preview and nightly alike) carry an IDENTICAL three-asset set:
-      # gemini-cli-bundle.zip plus two darwin zips. There is no Linux artifact at all, and the
-      # bundle is not one -- `gemini.js` opens `#!/usr/bin/env node`. The project's own
-      # scripts/build_binary.js has a working linux branch; Google simply does not publish its
-      # output. So this is npm/Node-only on Linux, not "binaries with no script to place them".
-      #
-      # `npm install -g` is deliberately NOT accepted as an upstream mode here. It installs into
-      # whichever node prefix happens to be configured -- a nix-store node's prefix is read-only,
-      # a system node's is root-owned -- so the destination this catalogue would have to record as
-      # `installs` is a property of the host's node setup rather than of the tool. That is exactly
-      # the ambiguity the probe path exists to remove. It is not unfixable, and the header says
-      # where the fix would have to live (a module option for the prefix, a field for the package
-      # name); it is not built because nothing has asked for it and this entry may not be the one
-      # to ask -- see the retirement note below.
+      # A VENDOR INSTALLER EXISTS AND IS NOT ACCEPTED AS AN UPSTREAM MODE, on a measurement rather
+      # than a guess. `<vendor>/cli/install.sh` is a bash script that reads a per-platform manifest
+      # (version, URL, sha512), verifies the tarball and copies `agy` to ~/.local/bin -- a clean
+      # contract up to that point. It then runs `agy install`, and that step appends a PATH line to
+      # the user's ~/.bashrc, ~/.zshrc, ~/.profile and fish config. Run against a scratch home it
+      # did so with the install directory already on PATH as well, so no PATH prefix can prevent
+      # it. The installer script forwards no flag to the second step; `agy install --skip-path`
+      # and `--skip-aliases` exist but are not reachable through the documented entry point. The
+      # catalogue's standard for `args` is a deterministic install that leaves shell files alone
+      # (see the omp and opencode entries), and this one cannot meet it, so a home-manager
+      # activation would edit rc files it does not own. The linux-x64 artifact itself is a glibc
+      # ELF with a PT_INTERP segment, so a NixOS host would also need the FHS loader. Re-probe
+      # when the installer gains a pass-through; until then a host without pacman gets nothing for
+      # this entry, and says so at eval time -- `nixagent.home.upstream` is typed to the entries
+      # that HAVE an installer, so naming this one there is a type error.
       upstream = null;
 
       note = ''
-        Google's terminal agent for Gemini (github.com/google-gemini/gemini-cli). Package
-        `gemini-cli`, command `gemini`. Official upstream Arch `extra` (archlinux.org search:
-        `extra`, x86_64), so no AUR helper is needed for it anywhere.
+        Google's terminal agent for Gemini models and the successor of Gemini CLI
+        (antigravity.google/product/antigravity-cli). Package `antigravity-cli`, command `agy`.
+        Subcommands for automation: `agy login`, `agy acp` (an Agent Client Protocol server on
+        stdio) and `agy --print` for a single non-interactive prompt.
 
-        Distro-plane only: with no vendor installer, a host that cannot use pacman gets nothing
-        for this entry, and says so at eval time rather than at runtime -- `nixagent.home.upstream`
-        is typed to the entries that HAVE an installer, so naming this one there is a type error.
+        The distribution package installs a small wrapper that sets
+        `AGY_CLI_DISABLE_AUTO_UPDATE=1` before running the vendor binary, so the package manager
+        owns updates on a pacman host; the vendor's own self-updater applies only to an install
+        made by hand.
 
-        ⚠ THE VENDOR IS RETIRING IT, which is context this catalogue should carry before anyone
-        spends effort widening a plane to reach it. Google announced Gemini CLI's replacement by
-        Antigravity CLI, and nixpkgs marked the package accordingly:
-        `meta.problems.removal.message` reads "Unpaid tier and Google AI Pro/Ultra users: Gemini
-        CLI was replaced by Antigravity CLI." That also explains the freshest measurement in this
-        file's header -- nixpkgs has not bumped this package for some time and is 8 stable
-        releases behind, which is a wind-down rather than a packaging lag. `antigravity-cli` is
-        already in nixpkgs (1.1.11, a fetched-binary package). Whether this catalogue follows the
-        vendor there is a decision for a consumer, not something to infer here.
+        Gemini CLI (package `gemini-cli`, command `gemini`) was removed from this catalogue when
+        the vendor retired it: its entry could only ever be distro-plane (npm and Node only on
+        Linux, no installer, no Linux binary), nixpkgs marked it replaced by Antigravity CLI and
+        had stopped tracking it. A host that still has the old package installed removes it by
+        hand; this catalogue publishes install lists, never removal lists.
       '';
     };
 

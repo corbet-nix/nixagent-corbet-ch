@@ -174,6 +174,7 @@ let
       ]
       &&
         sorted archAll.aurPackages == [
+          "antigravity-cli"
           "chatgpt-desktop"
           "claude-code"
           "claude-desktop"
@@ -222,9 +223,21 @@ let
       && !(has (archAll.archPackages ++ archAll.aurPackages) "omp")
       && !(has (archAll.archPackages ++ archAll.aurPackages) "oh-my-pi");
 
-    "the four upstream-Arch entries stay on the pacman list regardless of distro -- their repository membership is not derivative-dependent" =
+    # antigravity-cli is the claude-code shape (AUR floor, repository package on CachyOS) under the
+    # command `agy`. It records `upstream = null` because its vendor installer edits the user's
+    # shell files unconditionally; the pin below keeps that a deliberate edit.
+    "antigravity-cli is AUR on plain Arch, a pacman package on CachyOS, and publishes the agy command; gemini-cli is gone" =
+      has archAll.aurPackages "antigravity-cli"
+      && !(has archAll.archPackages "antigravity-cli")
+      && has cachyAll.archPackages "antigravity-cli"
+      && !(has cachyAll.aurPackages "antigravity-cli")
+      && archAll.binaries.antigravity-cli == "agy"
+      && cat.cli.antigravity-cli.upstream == null
+      && !(cat.cli ? gemini-cli)
+      && !(has (archAll.archPackages ++ archAll.aurPackages) "gemini-cli");
+
+    "the three upstream-Arch entries stay on the pacman list regardless of distro -- their repository membership is not derivative-dependent" =
       lib.all (n: has archAll.archPackages n && has cachyAll.archPackages n) [
-        "gemini-cli"
         "openai-codex"
         "opencode"
         "qwen-code"
@@ -235,9 +248,9 @@ let
     # gets a command that does not exist, which is what `binaries` is published to prevent.
     "binaries maps every selection to its real command, not its package name" =
       archAll.binaries == {
+        antigravity-cli = "agy";
         claude-code = "claude";
         deepseek-harness = "dsh";
-        gemini-cli = "gemini";
         grok-build = "grok";
         muse-code = "muse";
         openai-codex = "codex";
@@ -479,7 +492,7 @@ let
     # This list has grown before and the assertion is here to make that visible when it happens:
     # openai-codex moved out of the null set because the 403 it was recorded on came from a URL the
     # vendor never used. Updating this line is the moment to write down what was actually probed.
-    "exactly the researched entries carry an upstream delivery path -- only the two desktop apps and gemini-cli carry recorded nulls" =
+    "exactly the researched entries carry an upstream delivery path -- only the two desktop apps and antigravity-cli carry recorded nulls" =
       sorted (
         lib.attrNames (
           lib.filterAttrs (_: t: t.upstream != null) (

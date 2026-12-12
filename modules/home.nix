@@ -222,7 +222,7 @@ in
         lib/agents.nix's own header.
 
         The list is typed to the catalogue entries that HAVE a vendor delivery path. Naming one that
-        does not (`gemini-cli`, `chatgpt-desktop`, `claude-desktop` -- each records what was
+        does not (`antigravity-cli`, `chatgpt-desktop`, `claude-desktop` -- each records what was
         checked) fails at eval time, which is the point: the alternative is an activation that
         looks fine and installs nothing.
 

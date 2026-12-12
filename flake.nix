@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT OR Apache-2.0
 {
-  description = "nixagent — agentic AI clients (Claude, Codex, DeepSeek Harness, Gemini, Grok Build, Qwen Code, opencode, omp, and desktop clients), declared per host and delivered from pacman/AUR or the vendor's own mutable path, never nixpkgs";
+  description = "nixagent — agentic AI clients (Claude, Codex, DeepSeek Harness, Antigravity, Grok Build, Qwen Code, opencode, omp, and desktop clients), declared per host and delivered from pacman/AUR or the vendor's own mutable path, never nixpkgs";
 
   # NO INPUTS FOR CONSUMERS, same reasoning nixmsg and nixdev state for themselves: this flake is
   # options plus a catalogue, taking `pkgs`/`config`/`lib` from whichever evaluation composes it,

@@ -44,7 +44,7 @@ Exported as `systemManagerModules.nixagent` / `systemManagerModules.default` and
 
 | Option | Type | Default | Purpose |
 |---|---|---|---|
-| `nixagent.cli` | `listOf (enum [ "claude-code" "deepseek-harness" "gemini-cli" "grok-build" "muse-code" "openai-codex" "opencode" "omp" "qwen-code" ])` | `[]` | Terminal clients to select from the `cli` catalogue group. |
+| `nixagent.cli` | `listOf (enum [ "antigravity-cli" "claude-code" "deepseek-harness" "grok-build" "muse-code" "openai-codex" "opencode" "omp" "qwen-code" ])` | `[]` | Terminal clients to select from the `cli` catalogue group. |
 | `nixagent.desktop` | `listOf (enum [ "chatgpt-desktop" "claude-desktop" "opencode-desktop" ])` | `[]` | Desktop clients to select from the `desktop` catalogue group. |
 | `nixagent.distro` | `enum [ "arch" "cachyos" ]` | `"arch"` | Which Arch-family distribution the host runs; used only to resolve `archRepoOn` entries. |
 | `nixagent.selected` | `listOf attrs` | computed (read-only, internal) | Resolved catalogue entries for every selection, in one flat list. |
@@ -80,7 +80,7 @@ Exported as `homeManagerModules.nixagent` / `homeManagerModules.home` /
 | `nixagent.home.prefixes` | `listOf str` | computed (read-only) | Deduplicated directories added to `home.sessionPath` when `addToPath` is on. |
 
 The selection is typed to the catalogue entries that have an `upstream` delivery path. Naming an
-entry without one (for example `gemini-cli`, `chatgpt-desktop` or `claude-desktop`) is an eval
+entry without one (for example `antigravity-cli`, `chatgpt-desktop` or `claude-desktop`) is an eval
 error.
 
 ### Brain: `modules/brain-home.nix`
