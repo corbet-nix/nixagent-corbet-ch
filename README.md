@@ -22,6 +22,7 @@ The flake exposes modules, library values, checks and one package.
 | `systemManagerModules.cfetch` | `modules/cfetch.nix` (cfetch package name for the host reconciler) |
 | `homeManagerModules.nixagent`, `homeManagerModules.home`, `homeManagerModules.default` | `modules/home.nix` (vendor installer / npx delivery plane) |
 | `homeManagerModules.brain` | `modules/brain-home.nix` (shared knowledge store wiring) |
+| `homeManagerModules.tools` | `modules/tools-home.nix` (our own agent tools from published releases) |
 | `homeManagerModules.cfetch` | `modules/cfetch-home.nix` (cfetch config, daemon and registration) |
 | `nixidyModules.paperclip` | `modules/paperclip` (Paperclip deployment and organisation) |
 | `packages.x86_64-linux.orca-ide` | `pkgs/orca-ide.nix`: the Orca IDE (agent development environment), wrapped from the vendor's AppImage release and pinned by hash |
@@ -100,6 +101,15 @@ When enabled, the module creates the activation steps `claudeBrainLinks`, `agent
 `codexBrainLinks`, each ordered after `writeBoundary`. Skills are linked one link per skill into
 `~/.claude/skills` and `~/.agents/skills`; real directories and tool-owned content are left alone,
 links to deleted skills are pruned, and Codex's duplicate links into the library are removed.
+
+### Tools: `modules/tools-home.nix`
+
+Exported as `homeManagerModules.tools`. Installs the agent tooling we write ourselves (`cant`,
+`clcd`, `cocd`) from its published releases: the consumer supplies `forge`, `owner`, and per tool
+`enable`, `version` and SRI `hash`; the module fetches `<name>-<version>-linux-x86_64.tar.gz`
+under `v<version>`, unpacks it and wraps `bin/*`. Nothing is compiled here, and no private values
+live in this repository — versions, hashes, forge and any secrets-file references come from the
+consumer. No tool is enabled here; enabling waits for the tools' first releases.
 
 ### cfetch: `modules/cfetch.nix` and `modules/cfetch-home.nix`
 
